@@ -40,4 +40,4 @@ Po změně textů v `js/lines.js` se nové repliky namluví příkazem `python3 
 
 ## Cizí díla
 
-three.js (MIT), ONNX Runtime Web (MIT), MediaPipe Tasks (Apache 2.0), Anthropic SDK (MIT), hlas Piper „jirka“ (CC0), písmo Saira (OFL), obrysy pevnin Natural Earth (volné dílo).
+three.js a ONNX Runtime Web (MIT), MediaPipe Tasks i s modely a Anthropic SDK (Apache 2.0), písmo Saira (OFL 1.1), obrysy pevnin Natural Earth přes world-atlas (volné dílo, ISC), hlas Piper „jirka“ (nahrávky CC0, model dotrénovaný z anglického hlasu lessac). Plná znění licencí jsou v `lib/LICENSES.txt` a `lib/mediapipe/LICENSE`.
