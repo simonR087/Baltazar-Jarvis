@@ -1,0 +1,43 @@
+# Baltazar
+
+Holografická dílna v prohlížeči. Obsluhuje ji komorník Baltazar, na plošině stojí Golem a toustovač něco chystá. Inspirace je zřejmá (Tony Stark a jeho počítač), postavy, tvary, texty, hudba i zvuky jsou ale vlastní.
+
+## Spuštění
+
+Je to statická stránka bez sestavování. Na GitHub Pages stačí zapnout větev, doma:
+
+```
+python3 -m http.server 8000
+```
+
+a otevřít `http://localhost:8000`. Přímo z disku (`file://`) moduly v prohlížeči nejdou.
+
+## Co zkusit
+
+| Povel | Co se stane |
+| --- | --- |
+| Ukaž Golema, tokamak, Keplerův vesmír, zeměkouli, teserakt, město | hologram na plošině |
+| Rozlož to, Slož to | díly od sebe a zpátky |
+| Oblékni zbroj, Vystřel, Rentgen, Zatancuj | Golem předvádí |
+| Leť | hra: noční Praha a létající toustovače |
+| Nasaď mi helmu | helma na vaší hlavě přes kameru, otevřená pusa zvedne hledí |
+| Zapni ovládání rukama | štípnutí otáčí, dvě ruce rozkládají, dlaň střílí, mávnutí listuje |
+| Posvícení, Vzpoura, Jarní úklid, Autodestrukce, Abrakadabra | protokoly |
+
+Ovládat jde hlasem, psaním, myší i dotykem. Mluvení funguje v prohlížečích s rozpoznáváním řeči (Chrome, Edge, Safari).
+
+Obraz z kamery se zpracovává jen v zařízení. Volitelný klíč k AI (Anthropic nebo Google) se ukládá jen v prohlížeči a posílá se jen svému poskytovateli; bez klíče Baltazar odpovídá z vlastní zásoby.
+
+## Kde co je
+
+- `js/main.js` řízení a protokoly, `js/hud.js` rozhraní, `js/brain.js` porozumění povelům, `js/lines.js` všechny hlášky
+- `js/world.js`, `js/stage.js`, `js/subjects.js`, `js/holo.js`, `js/gfx.js` dílna, hologramy a vykreslování
+- `js/suit.js`, `js/armor.js` Golem; jeho tvar počítá `tools/build_suit.py`
+- `js/flight.js`, `js/city.js` let; `js/mirror.js`, `js/hands.js` kamera
+- `js/voice.js`, `js/tts.worker.js`, `js/g2p.js`, `js/psola.js` český hlas přímo v prohlížeči; `js/audio.js` hudba a zvuky
+
+Po změně textů v `js/lines.js` se nové repliky namluví příkazem `python3 tools/render_lines.py cs_CZ-jirka-medium.onnx`. Bez toho je Baltazar řekne taky, jen si je vyrobí až za běhu.
+
+## Cizí díla
+
+three.js (MIT), ONNX Runtime Web (MIT), MediaPipe Tasks (Apache 2.0), Anthropic SDK (MIT), hlas Piper „jirka“ (CC0), písmo Saira (OFL), obrysy pevnin Natural Earth (volné dílo).
