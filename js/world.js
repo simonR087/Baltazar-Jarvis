@@ -27,7 +27,7 @@ export async function initWorld(canvas, prog = () => { }) {
 export async function warm() { const vis = []; for (const k in W.subs) { const s = W.subs[k]; vis.push([s, s.group.visible]); s.group.visible = true; } try { await G.renderer.compileAsync(G.scene, G.cam); } catch { } vis.forEach(([s, v]) => s.group.visible = v || s === W.cur); }
 
 W.applyView = cut => {
-  const s = W.cur, v = s ? s.view : { pos: [0, 1.7, 8.5], look: [0, 1.3, 0], fov: 34 }, l = new T.Vector3(...v.look), p = new T.Vector3(...v.pos).sub(l).multiplyScalar(1 / W.zoomT).add(l);
+  const s = W.cur, v = s ? s.view : { pos: [0, 1.7, 8.5], look: [0, 1.3, 0], fov: 34 }, l = new T.Vector3(...v.look), p = new T.Vector3(...v.pos).sub(l).multiplyScalar(1 / (W.zoomT * (W.fit || 1))).add(l);
   view([p.x, p.y, p.z], v.look, v.fov, 2.4, cut);
 };
 W.show = (name, { quick = false } = {}) => {
