@@ -36,12 +36,14 @@ a otevřít `http://localhost:8000`. Přímo z disku (`file://`) moduly v prohl�
 | Vystřel, Rentgen, Zatancuj | Golem předvádí |
 | Leť | hra: noční Praha a létající toustovače |
 | Nasaď mi helmu | helma na vaší hlavě přes kameru, otevřená pusa zvedne hledí |
-| Zapni ovládání rukama | štípnutí otáčí, dvě ruce rozkládají, dlaň střílí, mávnutí listuje |
+| Zapni ovládání rukama | kroužek u prstů je kurzor: štípnutí kliká, tahá posuvníky a posouvá seznamy, na prázdném místě otáčí hologram; dvě ruce rozkládají, dlaň v klidu střílí, mávnutí listuje |
+| Zapni kameru | pracovna: živý obraz a okna, která berete rukama; hodiny, časovač, poznámky, kalendář, kalkulačka, tabule, hudba, rozhovor, lupa s termovizí, hologramy, počasí, obrázek, radar |
+| Otevři kalkulačku, Okno o Karlu IV., Srovnej okna, Zavři všechno | povely v pracovně |
 | Posvícení, Vzpoura, Jarní úklid, Autodestrukce, Abrakadabra | protokoly |
 
 Ovládat jde hlasem, psaním, myší i dotykem. Mluvení funguje v prohlížečích s rozpoznáváním řeči (Chrome, Edge, Safari).
 
-Obraz z kamery se zpracovává jen v zařízení. Volitelný klíč k AI (Anthropic nebo Google) se ukládá jen v prohlížeči a posílá se jen svému poskytovateli; bez klíče Baltazar odpovídá z vlastní zásoby.
+Obraz z kamery se zpracovává jen v zařízení. Okno s počasím si data stahuje z Open-Meteo a okna o tématech z české Wikipedie, jen když je otevřete; uvnitř artefaktu na claude.ai ven nemůžou, tam témata píše Claude. Volitelný klíč k AI (Anthropic nebo Google) se ukládá jen v prohlížeči a posílá se jen svému poskytovateli; bez klíče Baltazar odpovídá z vlastní zásoby.
 
 ## Kde co je
 
@@ -51,7 +53,7 @@ Obraz z kamery se zpracovává jen v zařízení. Volitelný klíč k AI (Anthro
 - `js/draw.js`, `js/harp.js`, `js/range.js` kreslení, harfa a střelnice; `js/gravity.js` stav beztíže; `js/awards.js` úspěchy
 - `js/suit.js`, `js/armor.js` Golem; jeho tvar počítá `tools/build_suit.py`
 - `js/outfit.js` díly, vzory a hotové obleky, `js/closet.js` skříň; `js/armory.js`, `js/hangar.js`, `js/arena.js`, `js/crash.js`, `js/legion.js` režimy s obleky; `js/suitup.js` oblékání a zbraně, `js/debris.js` ulomené díly
-- `js/flight.js`, `js/city.js` let; `js/mirror.js`, `js/hands.js` kamera
+- `js/flight.js`, `js/city.js` let; `js/mirror.js` helma, `js/hands.js` ruce a kurzor, `js/desk.js` pracovna, `js/windows.js` obsah oken, `js/vision.js` kamera
 - `js/voice.js`, `js/tts.worker.js`, `js/g2p.js`, `js/psola.js` český hlas přímo v prohlížeči; `js/audio.js` hudba a zvuky
 
 Po změně textů v `js/lines.js` se nové repliky namluví příkazem `python3 tools/render_lines.py cs_CZ-jirka-medium.onnx`. Bez toho je Baltazar řekne taky, jen si je vyrobí až za běhu.

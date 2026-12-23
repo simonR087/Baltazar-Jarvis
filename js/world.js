@@ -31,7 +31,7 @@ W.applyView = cut => {
   view([p.x, p.y, p.z], v.look, v.fov, 2.4, cut);
 };
 W.show = (name, { quick = false } = {}) => {
-  const s = W.subs[name]; if (!s || W.cur === s) return false; const o = W.cur; W.cur = s; W.exT = 0; W.zoomT = 1; if (W.mode === 'dilna') W.applyView();
+  const s = W.subs[name]; if (!s || W.cur === s) return false; const o = W.cur; W.cur = s; W.exT = 0; W.zoomT = 1; if (W.mode === 'dilna' || W.overlay) W.applyView();
   if (o) { o.out = 1; } W.morph.to(s.pts, o ? 1 : .5); s.group.visible = true; s.in = quick ? 1 : 0; s.wait = o ? .62 : .5; s.out = 0; s.u.uRev.value = 0; if (s.a) s.a.u.uRev.value = 0; W.yawT = null; W.yaw = s.spin ? W.yaw : 0; W.pitch = 0;
   W.stage.coneT = s.solidFloor ? .3 : 1; W.stage.glowT = s.glowK ?? 1; W.stage.pods.forEach(p => p.want = name === 'zbroj' ? .8 : .42); bus.emit('subject', name, o?.name); shock(.5, .5, .35, .9); return true;
 };
@@ -44,7 +44,7 @@ W.hit = (x = .5, y = .5, k = 1) => { shock(x, y, 1.1 * k, 1.5); flash(.30 * k); 
 
 W.frame = dt => {
   G.dt = dt; G.time += dt; const t = G.time; HU.uTime.value = t; HU.uC1.value.lerp(W.c1, 1 - Math.exp(-dt * 3)); HU.uC2.value.lerp(W.c2, 1 - Math.exp(-dt * 3)); HU.uGl.value += ((W.gl || 0) - HU.uGl.value) * (1 - Math.exp(-dt * 5));
-  if (W.mode === 'dilna') {
+  if (W.mode === 'dilna' || W.overlay) {
     const idle = t - (W.touchT || -9) > 2.5; W.yaw += W.vy * dt; W.pitch += W.vp * dt; const f = Math.exp(-dt * 2.6); W.vy *= f; W.vp *= f; const sp = W.cur?.spin ?? .1; if (idle && !W.held) { W.yaw += dt * sp * (W.cur?.solidFloor ? 1.4 : 1); W.pitch *= Math.exp(-dt * 1.2); }
     const lim = W.cur?.solidFloor ? .0 : W.cur?.name === 'mesto' ? .35 : 1.2; W.pitch = Math.max(-lim, Math.min(lim, W.pitch));
     const cy = W.cur?.cy ?? 1.3; W.zoom += (W.zoomT - W.zoom) * (1 - Math.exp(-dt * 6)); W.root.position.set(0, 0, 0); W.root.rotation.set(W.pitch, W.yaw, 0, 'XYZ'); const p = new T.Vector3(0, cy, 0), q = p.clone().applyEuler(W.root.rotation); W.root.position.copy(p).sub(q); W.root.updateMatrixWorld();
