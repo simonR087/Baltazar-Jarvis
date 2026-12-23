@@ -13,10 +13,10 @@ import { C, thumb, store } from './closet.js';
 import { fire } from './suitup.js';
 import * as De from './debris.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), rr = (a, b) => a + (b - a) * Math.random(), $ = s => document.querySelector(s), PI = Math.PI, coarse = () => matchMedia('(pointer:coarse)').matches; let F = null;
-const BOSS = S('Lord Topinkovač', 'Toustovač, který si pořídil tělo. Na splátky.', '#c3c8cd', '#8c2a1a', '#ff6a1e', { fin: 'chrom', size: 'mohutna', ramena: 'dela', ruce: 'vrtak', zada: 'plast', pc: '#5a1410' }), PRIZE = S('Zlatý topinkovač', 'Trofej z arény. Voní po másle.', '#c98a3a', '#7a3d14', '#ffd27a', { fin: 'lesk', pat: 'sachy', pc: '#e9c07a', size: 'posvatky', helma: 'koruna', ruce: 'panev', zada: 'plast' });
+export const BOSS = S('Lord Topinkovač', 'Toustovač, který si pořídil tělo. Na splátky.', '#c3c8cd', '#8c2a1a', '#ff6a1e', { fin: 'chrom', size: 'mohutna', ramena: 'dela', ruce: 'vrtak', zada: 'plast', pc: '#5a1410' }), PRIZE = S('Zlatý topinkovač', 'Trofej z arény. Voní po másle.', '#c98a3a', '#7a3d14', '#ffd27a', { fin: 'lesk', pat: 'sachy', pc: '#e9c07a', size: 'posvatky', helma: 'koruna', ruce: 'panev', zada: 'plast' });
 const RIV = ['hracka', 'noviny', 'levandule', 'stribro', 'sumava', 'uhel'];
 // ---------- bojové postoje
-const P = {
+export const P = {
   guard: { y: -.06, chest: [.10, -.30, 0], head: [.02, .26, 0], shR: [-.62, 0, .30], elR: [-1.95, 0, 0], shL: [-.95, 0, .22], elL: [-1.6, 0, 0], hipR: [-.55, .1, .12], kneeR: [.62, 0, 0], ankR: [-.08, 0, 0], hipL: [.22, .3, .16], kneeL: [.42, 0, 0], ankL: [-.05, 0, 0], knR: [0, 0, 1.4], knL: [0, 0, 1.4] },
   jabR: { y: -.08, root: [.08, 0, 0], chest: [.12, -.62, 0], head: [0, .55, 0], shR: [-1.55, 0, .04], elR: [-.08, 0, 0], shL: [-.7, 0, .3], elL: [-2.0, 0, 0], hipR: [-.7, .1, .1], kneeR: [.6, 0, 0], hipL: [.4, .3, .14], kneeL: [.25, 0, 0], ankL: [.1, 0, 0], knR: [0, 0, 1.5], knL: [0, 0, 1.4] },
   jabL: { y: -.08, root: [.08, 0, 0], chest: [.12, .62, 0], head: [0, -.55, 0], shL: [-1.55, 0, .04], elL: [-.08, 0, 0], shR: [-.7, 0, .3], elR: [-2.0, 0, 0], hipR: [-.6, .1, .1], kneeR: [.6, 0, 0], hipL: [.3, .3, .14], kneeL: [.35, 0, 0], knR: [0, 0, 1.4], knL: [0, 0, 1.5] },
@@ -33,9 +33,11 @@ export async function start(o) {
   cam(); H.draw.push(draw); listen(true); pickUi(); W.stage.pods.forEach(p => p.want = .3); state('Aréna'); return { frame, stop, cmd };
 }
 const cam = () => { view([0, 1.42, 4.55], [0, 1.18, 0], G.portrait ? 38 : 34, 2.6); G.upShift = G.portrait ? .09 : .045; };
+/** toustovač místo hlavy */
+export function crown(a) { a.meshes.forEach(m => { if (['helmet', 'mask'].includes(m.userData.k)) { m.userData.hid = true; m.visible = false; } }); const p = toasterParts(), h = new T.Group(), gm = new T.MeshBasicMaterial({ color: new T.Color(0xff6a1e).multiplyScalar(3) }); h.add(new T.Mesh(p.body, new T.MeshStandardMaterial({ color: 0xd5dade, metalness: 1, roughness: .12, envMapIntensity: 1.6 })), new T.Mesh(p.dark, new T.MeshStandardMaterial({ color: 0x14181d, metalness: .5, roughness: .5 })), new T.Mesh(p.glow, gm)); h.scale.setScalar(.36); h.position.set(0, .155, .01); a.j.head.add(h); a.toast = h; }
 function fighter(cfg, side, hi, boss) {
   const a = dress(new Armor({ lo: !hi || G.mobile }), cfg); a.u.uRev.value = 0; a.u.uGlow.value = 1.2; a.to(P.guard); a.apply(1); a.root.position.set(side * 1.0, .14, 0); a.root.rotation.y = -side * 1.32; F.g.add(a.root); const s = stats(cfg);
-  if (boss) { a.root.scale.setScalar(1.05); a.meshes.forEach(m => { if (['helmet', 'mask'].includes(m.userData.k)) { m.userData.hid = true; m.visible = false; } }); const p = toasterParts(), h = new T.Group(), gm = new T.MeshBasicMaterial({ color: new T.Color(0xff6a1e).multiplyScalar(3) }); h.add(new T.Mesh(p.body, new T.MeshStandardMaterial({ color: 0xd5dade, metalness: 1, roughness: .12, envMapIntensity: 1.6 })), new T.Mesh(p.dark, new T.MeshStandardMaterial({ color: 0x14181d, metalness: .5, roughness: .5 })), new T.Mesh(p.glow, gm)); h.scale.setScalar(.36); h.position.set(0, .155, .01); a.j.head.add(h); a.toast = h; }
+  if (boss) { a.root.scale.setScalar(1.05); crown(a); }
   return { a, cfg, side, s, hp: 100, sh: 100, en: 60, ov: 0, act: null, t: 0, x: side * 1.0, inv: 0, bl: false, blT: 9, stun: 0, buff: 0, kb: 0, lost: 0, boss, dmg: .62 + s[0] * .095, spd: .82 + s[1] * .045, arm: 1 / (.66 + s[2] * .085), pal: .6 + s[3] * .1, ele: .7 + s[4] * .1, mul: 1, n: 0 };
 }
 // ---------- výběr soupeře
