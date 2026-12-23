@@ -17,7 +17,8 @@ export class Sub { // společné uniformy jednoho hologramu
   constructor(name, y0, y1, o = {}) { this.name = name; this.group = new T.Group(); this.u = { uRev: { value: 0 }, uRange: { value: new T.Vector2(y0, y1) } }; this.group.visible = false; this.ex = 0; this.exT = 0; Object.assign(this, o); }
   update() {}
 }
-const U = (s, x) => ({ ...HU, uRev: s.u.uRev, uRange: s.u.uRange, ...x });
+export { H as GH, REV, VCOM };
+export const U = (s, x) => ({ ...HU, uRev: s.u.uRev, uRange: s.u.uRange, ...x });
 
 /** plocha s okrajovým svitem */
 export function meshMat(s, { c = 1, op = .5, base = .06, pow = 2.2, scan = .3, side = T.DoubleSide, depth = false } = {}) {
@@ -33,7 +34,7 @@ void main(){float e;if(revealK(e)<.5)discard;float f=pow(1.-abs(dot(normalize(vN
  vec3 c=uC${c}*(uP.x+f*1.5)*sc*uOp+mix(uC${c},vec3(1.),.5)*e*.9*uOp;gl_FragColor=vec4(c*uDim,1.);}` });
 }
 /** neprůhledné tmavé bloky (město) */
-export function solidMat(s, { c = 1, op = .3 } = {}) { const m = meshMat(s, { c, op, base: .05, pow: 1.6, scan: .25, side: T.FrontSide, depth: true }); m.transparent = false; m.blending = T.NoBlending; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
+export function solidMat(s, { c = 1, op = .3, base = .05 } = {}) { const m = meshMat(s, { c, op, base, pow: 1.6, scan: .25, side: T.FrontSide, depth: true }); m.transparent = false; m.blending = T.NoBlending; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
 /** tenké čáry */
 export function lineMat(s, { c = 1, op = .7, pulse = 0 } = {}) {
   return new T.ShaderMaterial({

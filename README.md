@@ -17,6 +17,15 @@ a otevřít `http://localhost:8000`. Přímo z disku (`file://`) moduly v prohl�
 | Povel | Co se stane |
 | --- | --- |
 | Ukaž Golema, tokamak, Keplerův vesmír, zeměkouli, teserakt, město | hologram na plošině |
+| Ukaž černou díru, Hoď tam toustovač | gravitační čočka počítaná paprsek po paprsku |
+| Postav sněhuláka, Postav cokoli | hologram na přání; 24 věcí umí sám, ostatní navrhne AI, je-li připojená |
+| Napiš Ahoj Praho | nápis z částic |
+| Chci kreslit | kreslení světlem do vzduchu, s kaleidoskopem |
+| Střelnice | minuta proti cvičným toustovačům, na kafe se nestřílí |
+| Laserová harfa | paprsky hrají, naučí i čtyři písničky |
+| Vypni gravitaci | dílna se rozletí a zase spadne |
+| Štědrý večer, Ať sněží | stromeček, sníh a Golem v čepici |
+| Dej mi hádanku, Předpověz budoucnost, Zapiš si…, Vyfoť hologram, Úspěchy | drobnosti |
 | Rozlož to, Slož to | díly od sebe a zpátky |
 | Oblékni zbroj, Vystřel, Rentgen, Zatancuj | Golem předvádí |
 | Leť | hra: noční Praha a létající toustovače |
@@ -32,6 +41,8 @@ Obraz z kamery se zpracovává jen v zařízení. Volitelný klíč k AI (Anthro
 
 - `js/main.js` řízení a protokoly, `js/hud.js` rozhraní, `js/brain.js` porozumění povelům, `js/lines.js` všechny hlášky
 - `js/world.js`, `js/stage.js`, `js/subjects.js`, `js/holo.js`, `js/gfx.js` dílna, hologramy a vykreslování
+- `js/subjects2.js` černá díra a Vánoce, `js/build.js` hologramy na přání a nápisy
+- `js/draw.js`, `js/harp.js`, `js/range.js` kreslení, harfa a střelnice; `js/gravity.js` stav beztíže; `js/awards.js` úspěchy
 - `js/suit.js`, `js/armor.js` Golem; jeho tvar počítá `tools/build_suit.py`
 - `js/flight.js`, `js/city.js` let; `js/mirror.js`, `js/hands.js` kamera
 - `js/voice.js`, `js/tts.worker.js`, `js/g2p.js`, `js/psola.js` český hlas přímo v prohlížeči; `js/audio.js` hudba a zvuky

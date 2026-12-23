@@ -88,7 +88,7 @@ export function render(dt) {
   for (let i = 0; i < 3; i++) { const s = f.shocks[i]; u.uShock.value[i].set(s ? s.x : .5, s ? s.y : .5, s ? s.r : -1, s ? s.s : 0); }
   f.fade += (f.fadeTo - f.fade) * (1 - Math.exp(-dt * 3)); u.uFade.value = f.fade;
   G.bk = (G.bk ?? 1) + ((G.bkT ?? 1) - (G.bk ?? 1)) * Math.min(1, dt * 3); G.bloom.strength = .5 * f.bloom * G.bk * (G.portrait ? .72 : 1); u.uTint.value.w += (f.tint - u.uTint.value.w) * (1 - Math.exp(-dt * 4));
-  if (G.skip) return; G.renderer.info.reset(); G.composer.render(dt); if (warm < 90) { warm++; return; }
+  if (G.skip) return; G.renderer.info.reset(); G.composer.render(dt); if (G.snap) { const f = G.snap; G.snap = null; f(G.renderer.domElement); } if (warm < 90) { warm++; return; }
   // adaptivní rozlišení
   if (G.lockQ || document.hidden) return; avg += (Math.min(dt * 1000, 120) - avg) * .05;
   if (avg > 27) { slow += dt; fast = 0; } else if (avg < 17.6) { fast += dt; slow = 0; } else slow = fast = 0;

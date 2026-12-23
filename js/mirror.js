@@ -6,7 +6,7 @@ import { Armor } from './suit.js';
 import { SCHEMES } from './armor.js';
 import { sfx } from './audio.js';
 import { HU } from './holo.js';
-import { H, rgba } from './hud.js';
+import { H, rgba, savePanel } from './hud.js';
 import { camera, task } from './vision.js';
 import { bus } from './bus.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -38,7 +38,7 @@ function assemble(m) { sfx('explode'); m.a.meshes.forEach(x => x.userData.ok = 0
 /** fotka: hned po vykreslení, dokud je obraz v plátně */
 function after() {
   const m = M; if (!m?.snap) return; m.snap = false; const c = document.createElement('canvas'), s = G.renderer.domElement; c.width = s.width; c.height = s.height; const x = c.getContext('2d'); x.drawImage(s, 0, 0); const f = c.height / 900; x.fillStyle = '#e2f6ff'; x.font = `500 ${22 * f}px Saira`; x.textAlign = 'right'; x.shadowColor = '#000'; x.shadowBlur = 8 * f; x.fillText('Baltazar a Golem', c.width - 28 * f, c.height - 28 * f); flash(1.2, [1, 1, 1]);
-  c.toBlob(b => { const url = URL.createObjectURL(b), d = document.createElement('div'); d.className = 'shot'; d.innerHTML = `<img alt="Vaše fotka v helmě" src="${url}"><div><a download="golem.jpg" href="${url}">Uložit</a><button type="button">Zahodit</button></div>`; document.querySelector('#mode').querySelector('.shot')?.remove(); document.querySelector('#mode').append(d); d.querySelector('button').onclick = () => { d.remove(); URL.revokeObjectURL(url); }; const l = d.querySelector('a'); if (window.claude?.use) { l.hidden = true; window.claude.use('downloads').then(D => { if (!D) return; l.hidden = false; l.onclick = e => { e.preventDefault(); D.save({ filename: 'golem.jpg', data: b }).catch(() => { }); }; }, () => { }); } }, 'image/jpeg', .92);
+  savePanel(c, 'golem.jpg', 'Vaše fotka v helmě', document.querySelector('#mode'));
 }
 function draw(x, t) {
   const m = M; if (!m) return; const w = G.W, h = G.H; x.save(); x.textAlign = 'center'; if (!m.first || m.t - m.seen > .7) { x.font = '300 24px Saira'; x.fillStyle = '#e2f6ff'; x.shadowColor = '#000'; x.shadowBlur = 10; x.fillText('Hledám vaši tvář', w / 2, h * .5); x.strokeStyle = rgba(1, .8); x.lineWidth = 2; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(w / 2, h * .49, Math.min(w, h) * (.2 + i * .02), t * (1 + i * .4), t * (1 + i * .4) + 1.6); x.stroke(); } }

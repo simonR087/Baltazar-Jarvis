@@ -6,10 +6,12 @@ import { studioEnv } from './armor.js';
 import { loadSuit } from './suit.js';
 import { buildStage } from './stage.js';
 import * as S from './subjects.js';
+import { blackhole, tree } from './subjects2.js';
 import { bus } from './bus.js';
 
 export const W = { subs: {}, cur: null, root: new T.Group(), yaw: 0, pitch: 0, vy: 0, vp: 0, zoom: 1, zoomT: 1, exT: 0, mode: 'dilna', theme: 'klasik', c1: new T.Color(0x4fd2ff), c2: new T.Color(0xff9a3c), spec: null, tick: [] };
-export const ORDER = ['jadro', 'zbroj', 'reaktor', 'kepler', 'zeme', 'teserakt', 'mesto'];
+const D = new Date(), ADVENT = D.getMonth() === 11 || (D.getMonth() === 0 && D.getDate() < 7);
+export const ORDER = ['jadro', 'zbroj', 'reaktor', 'kepler', 'dira', 'zeme', 'teserakt', 'mesto', ...(ADVENT ? ['strom'] : [])]; // stromeček jen o Vánocích
 
 export async function initWorld(canvas, prog = () => { }) {
   initGfx(canvas); const N = G.mobile ? 9000 : 17000; W.N = N; prog(.05, 'renderer');
@@ -17,7 +19,7 @@ export async function initWorld(canvas, prog = () => { }) {
   const [eb] = await Promise.all([fetch('assets/earth.bin').then(r => r.arrayBuffer()), loadSuit()]); prog(.45, 'zbroj');
   const nap = () => new Promise(r => setTimeout(r, 0));
   W.stage = buildStage(); await nap(); prog(.6, 'hangár'); W.morph = new Morph(N); G.scene.add(W.root); W.root.add(W.morph.o);
-  for (const [k, f] of [['jadro', S.core], ['reaktor', S.reactor], ['kepler', S.kepler], ['zeme', n => S.earth(n, eb)], ['mesto', S.city], ['teserakt', S.tesseract], ['toustovac', S.toaster], ['zbroj', S.armor]]) { const s = W.subs[k] = f(N); W.root.add(s.group); await nap(); prog(.6 + .35 * Object.keys(W.subs).length / 8, k); }
+  for (const [k, f] of [['jadro', S.core], ['reaktor', S.reactor], ['kepler', S.kepler], ['zeme', n => S.earth(n, eb)], ['mesto', S.city], ['teserakt', S.tesseract], ['toustovac', S.toaster], ['dira', n => blackhole(n, G.mobile)], ['strom', tree], ['zbroj', S.armor]]) { const s = W.subs[k] = f(N); W.root.add(s.group); await nap(); prog(.6 + .35 * Object.keys(W.subs).length / 10, k); }
   G.onResize = () => { PX.value = G.H * G.renderer.getPixelRatio() / (2 * Math.tan(17 * Math.PI / 180)); }; G.onResize(); W.applyView(true);
   return W;
 }
@@ -52,7 +54,7 @@ W.frame = dt => {
       else { s.in = Math.max(0, s.in - dt / .42); r.value = s.in; if (s.a) s.a.u.uRev.value = s.in; s.solid?.(s.in); if (s.in <= 0) { s.group.visible = false; s.ex = 0; } }
       s.update(t, dt, G, W.spec);
     }
-    W.morph.update(dt, W.cur ? (W.cur.name === 'zbroj' ? .03 : .10) : .5); W.stage.update(t, dt);
+    W.morph.update(dt, W.cur ? (W.cur.name === 'zbroj' ? .03 : .10) : W.quiet ? 0 : .5); W.stage.update(t, dt);
   }
   for (const f of W.tick) f(t, dt); camUpdate(dt); G.bkT = W.cur?.bk ?? 1; if (W.stage.root.visible && !G.skip) W.stage.mirror(); render(dt);
 };
