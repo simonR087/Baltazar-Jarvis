@@ -39,6 +39,7 @@ a otevřít `http://localhost:8000`. Přímo z disku (`file://`) moduly v prohl�
 | Let tělem | let nad Prahou řízený postojem před kamerou: rozpažené ruce jsou křídla, náklon zatáčí, zvednutá dlaň střílí, obě dlaně odpálí rakety, předpažení je turbo, ruce do X vrátí do dílny |
 | Souboj na těle | soupeř stojí u vás v pokoji: uhýbá se tělem, ruce před obličejem jsou štít, zvednutá ruka pálí, zblízka platí pěsti; čtyři soupeři včetně Lorda Topinkovače |
 | Souboj dvou hráčů | dva lidé vedle sebe před jednou kamerou, každý ve svém obleku, na dvě vítězná kola: zvednutá ruka střílí, ruce před obličejem jsou štít, dlaně u hrudi paprsek, obě ruce nahoru salva topinek |
+| Zbrojnice na sobě | v režimu obleku rozpažte (nebo řekněte „zbrojnice“): díly, barvy a vzory vybíráte rukou a mění se rovnou na vás; hlasem třeba „dej mi křídla“ |
 | Oblek na mě | celá zbroj na vašem těle přes kameru: zvednutá ruka pálí, zvednutá pěst odpálí rakety, obě dlaně u hrudi pustí paprsek, obě ruce nahoru přepnou oblek, ruce v bok fotí, zkřížené do X vrátí do dílny; „další oblek“, „vyfoť“, „skryj pokoj“ |
 | Zapni ovládání rukama | hlavní panel se přerovná do velkých dlaždic: namířit a chvíli podržet, nebo štípnout; nad dlaždicemi štípnutí otáčí hologram |
 | Zapni kameru | pracovna: živý obraz a okna, která berete rukama; hodiny, časovač, poznámky, kalendář, kalkulačka, tabule, hudba, rozhovor, lupa s termovizí, hologramy, počasí, obrázek, radar |
