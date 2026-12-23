@@ -36,7 +36,7 @@ a otevřít `http://localhost:8000`. Přímo z disku (`file://`) moduly v prohl�
 | Vystřel, Rentgen, Zatancuj | Golem předvádí |
 | Leť | hra: noční Praha a létající toustovače |
 | Nasaď mi helmu | helma na vaší hlavě přes kameru, otevřená pusa zvedne hledí |
-| Oblek na mě | celá zbroj na vašem těle přes kameru: otevřená dlaň pálí, obě dlaně u hrudi pustí paprsek, zvednutá pěst rakety; „další oblek“, „vyfoť“, „skryj pokoj“ |
+| Oblek na mě | celá zbroj na vašem těle přes kameru: zvednutá ruka pálí, zvednutá pěst odpálí rakety, obě dlaně u hrudi pustí paprsek, obě ruce nahoru přepnou oblek, ruce v bok fotí, zkřížené do X vrátí do dílny; „další oblek“, „vyfoť“, „skryj pokoj“ |
 | Zapni ovládání rukama | hlavní panel se přerovná do velkých dlaždic: namířit a chvíli podržet, nebo štípnout; nad dlaždicemi štípnutí otáčí hologram |
 | Zapni kameru | pracovna: živý obraz a okna, která berete rukama; hodiny, časovač, poznámky, kalendář, kalkulačka, tabule, hudba, rozhovor, lupa s termovizí, hologramy, počasí, obrázek, radar |
 | Otevři kalkulačku, Okno o Karlu IV., Srovnej okna, Zavři všechno | povely v pracovně |

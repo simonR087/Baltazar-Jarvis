@@ -10,7 +10,7 @@ let K = null; const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 13, 17], [
 const HIT = 'button:not(:disabled),a[href],input:not(:disabled),select,[role=button]', body = document.body;
 /** o = { blast, act, video?, cover? }; s cizím videem se kamera znovu neotvírá a kurzor sedí přesně na prstech v obraze */
 export async function start(o) {
-  if (K) return true; const [v, lm] = await Promise.all([o.video || camera(640, 480), task('HandLandmarker', 'hand_landmarker.task', { numHands: 2, minHandDetectionConfidence: .55, minHandPresenceConfidence: .5, minTrackingConfidence: .5 }).catch(e => (console.error(e), null))]); if (!v || !lm || o.dead?.()) { if (!o.video) v?.end(); lm?.close(); return false; }
+  if (K) return true; const [v, lm] = await Promise.all([o.video || camera(1280, 720), task('HandLandmarker', 'hand_landmarker.task', { numHands: 2, minHandDetectionConfidence: .45, minHandPresenceConfidence: .4, minTrackingConfidence: .4 }).catch(e => (console.error(e), null))]); if (!v || !lm || o.dead?.()) { if (!o.video) v?.end(); lm?.close(); return false; }
   const cv = document.createElement('canvas'); cv.id = 'hc'; cv.setAttribute('aria-hidden', 'true'); cv.popover = 'manual'; body.append(cv);
   K = { o, v, lm, cv, x: cv.getContext('2d'), last: -1, tr: [], hands: [], two: 0, ex0: 0, cool: 0, t: 0, id: 0, seen: 0, t0: performance.now(), clicks: 0, rects: [], rT: 0 }; raise(); size(); addEventListener('resize', size); body.classList.add('hands');
   if (!o.video) { const p = K.pv = document.createElement('div'); p.className = 'hv'; p.innerHTML = '<i></i><p></p>'; p.prepend(v); body.append(p); v.play?.().catch(() => { }); }
@@ -22,9 +22,9 @@ function raise() { const c = K.cv; try { if (c.matches(':popover-open')) c.hideP
 function size() { const k = K; if (!k) return; const d = Math.min(devicePixelRatio || 1, 2); k.cv.width = innerWidth * d; k.cv.height = innerHeight * d; k.x.setTransform(d, 0, 0, d, 0, 0); }
 
 // ---------- z kamery na obrazovku
-/** V dílně stačí pohyb v pohodlné části záběru, ruka nemusí k okraji, kde ji kamera ztrácí. */
+/** V dílně stačí pohyb v pohodlné části záběru. Spodek obrazovky je kousek pod středem záběru, aby u spodních dlaždic zůstalo vidět i zápěstí. */
 function map(p) {
-  if (!K.o.cover) return { x: (.5 - p.x) / .64 * G.W + G.W / 2, y: (p.y - .47) / .58 * G.H + G.H / 2 };
+  if (!K.o.cover) return { x: (.5 - p.x) / Math.min(.64, .85 / (K.asp || 4 / 3)) * G.W + G.W / 2, y: (p.y - .40) / .50 * G.H + G.H / 2 };
   const va = K.v.videoWidth / K.v.videoHeight || 16 / 9, sa = G.W / G.H, sx = sa > va ? 1 : sa / va, sy = sa > va ? va / sa : 1; return { x: ((.5 - p.x) / sx + .5) * G.W, y: ((p.y - .5) / sy + .5) * G.H };
 }
 /** One Euro filtr: v klidu drží kurzor na místě, při rychlém pohybu nezdržuje */
@@ -37,9 +37,9 @@ function observe(l, w, asp) { // prostorové body z modelu snesou i natočenou r
 }
 /** jeden snímek; oddělené kvůli testům: list = [[21 bodů {x,y}]], world = totéž v metrech */
 export function feed(list, now, asp = 4 / 3, world = []) {
-  const k = K, dt = cl((now - (k.t || now - 33)) / 1000, .004, .1); k.t = now; k.now = now; k.cool -= dt; targets(now);
+  const k = K, dt = cl((now - (k.t || now - 33)) / 1000, .004, .1); k.t = now; k.now = now; k.asp = asp; k.cool -= dt; targets(now);
   const obs = list.map((l, i) => observe(l, world[i], asp)), free = new Set(obs), pairs = []; for (const t of k.tr) for (const o of obs) pairs.push([Math.hypot(t.c.x - o.c.x, t.c.y - o.c.y), t, o]); pairs.sort((a, b) => a[0] - b[0]); const done = new Set(); for (const [d, t, o] of pairs) if (d < G.W * .4 && !done.has(t) && free.has(o)) { done.add(t); free.delete(o); update(t, o, dt); }
-  for (const t of [...k.tr]) if (!done.has(t)) { t.lost += dt; if (t.lost > .3) { t.tgt?.classList.remove('hh'); t.tgt?.style.setProperty('--dw', 0); if (t.m) drop(t, t.m !== 'win'); k.tr.splice(k.tr.indexOf(t), 1); } }
+  for (const t of [...k.tr]) if (!done.has(t)) { t.lost += dt; if (t.lost > (t.m ? .3 : .5)) { t.tgt?.classList.remove('hh'); t.tgt?.style.setProperty('--dw', 0); if (t.m) drop(t, t.m !== 'win'); k.tr.splice(k.tr.indexOf(t), 1); } }
   for (const o of free) { if (k.tr.length > 1) break; const t = { i: k.tr.some(t => t.i === 0) ? 1 : 0, fx: new Euro(), fy: new Euro(), ox: 0, oy: 0, s: 0, hold: 0, vs: 0, tr: 0, hist: [], pt: { x: 0, y: 0 }, c: o.c, rel: 0, dw: 0, pinch: false }; k.tr.push(t); update(t, o, dt); }
   k.tr.sort((a, b) => a.i - b.i); k.hands = k.tr; if (k.tr.length) k.seen = now; if (k.pv) preview(now); act(dt);
 }
@@ -47,8 +47,8 @@ function update(t, o, dt) {
   const vx = (o.c.x - t.c.x) / dt / G.W; t.vs += (vx - t.vs) * .5; t.tr = Math.sign(vx) === Math.sign(t.tr) || !t.tr ? t.tr + vx * dt : vx * dt; t.lost = 0; t.P = o.P; t.c = o.c; t.pin = o.pin; t.open = o.open; t.point = o.point;
   t.s += ((o.point ? 1 : 0) - t.s) * (1 - Math.exp(-dt * 10)); const a = o.P[4], b = o.P[8], k = .5 + t.s * .5, x = t.fx.step(a.x + (b.x - a.x) * k, dt), y = t.fy.step(a.y + (b.y - a.y) * k, dt);
   // když se prsty zavírají, kurzor zpomalí, ať cíl neuteče; rozdíl se pak nenápadně dorovná
-  const was = t.pinch, g = t.pinch || !t.hist.length ? 1 : cl((o.pin - .34) / .24, .15, 1), nx = t.hist.length ? t.pt.x + (x + t.ox - t.pt.x) * g : x, ny = t.hist.length ? t.pt.y + (y + t.oy - t.pt.y) * g : y; if (t.pinch) t.pt = { x: x + t.ox, y: y + t.oy }; else { t.pt = { x: nx, y: ny }; const f = Math.exp(-dt * 7); t.ox *= f; t.oy *= f; }
-  t.rel = t.pinch && o.pin > .48 ? t.rel + 1 : 0; t.pinch = t.pinch ? t.rel < 2 : o.pin < .33; if (t.pinch && !was) { t.ox = t.pt.x - x; t.oy = t.pt.y - y; } t.was = was; t.pt.x = cl(t.pt.x, 4, G.W - 4); t.pt.y = cl(t.pt.y, 4, G.H - 4);
+  const was = t.pinch, g = t.pinch || !t.hist.length ? 1 : cl((o.pin - .37) / .24, .15, 1), nx = t.hist.length ? t.pt.x + (x + t.ox - t.pt.x) * g : x, ny = t.hist.length ? t.pt.y + (y + t.oy - t.pt.y) * g : y; if (t.pinch) t.pt = { x: x + t.ox, y: y + t.oy }; else { t.pt = { x: nx, y: ny }; const f = Math.exp(-dt * 7); t.ox *= f; t.oy *= f; }
+  t.rel = t.pinch && o.pin > .52 ? t.rel + 1 : 0; t.pinch = t.pinch ? t.rel < 2 : o.pin < .37; if (t.pinch && !was) { t.ox = t.pt.x - x; t.oy = t.pt.y - y; } t.was = was; t.pt.x = cl(t.pt.x, 4, G.W - 4); t.pt.y = cl(t.pt.y, 4, G.H - 4);
 }
 
 // ---------- co je pod kurzorem
@@ -91,8 +91,8 @@ function act(dt) {
     const p = t.tgt; if (!t.m) { t.tgt = pick(t); if (t.tgt !== p) { p?.classList.remove('hh'); p?.style.setProperty('--dw', 0); t.tgt?.classList.add('hh'); if (t.tgt && !hook) sfx('hover'); t.dw = 0; t.dwOff = false; } } t.hist.unshift({ t: k.now, e: t.tgt }); if (t.hist.length > 9) t.hist.pop();
     if (t.pinch && !t.was) press(t); else if (t.m && t.pinch) drag(t); else if (t.m && !t.pinch) { drop(t); k.cool = Math.max(k.cool, .35); }
     // komu štípnutí nejde: namířit ukazovákem na tlačítko a chvíli počkat
-    t.age = (t.age || 0) + dt; const sp = t.lp ? Math.hypot(t.pt.x - t.lp.x, t.pt.y - t.lp.y) / dt : 0; t.lp = { ...t.pt }; t.sp = (t.sp || 0) + (sp - (t.sp || 0)) * .3; const wait = k.menu ? 1.05 : t.point ? 1.25 : (k.dlg || t.tgt?.matches('.bk,.hn')) ? 1.5 : 0;
-    if (!t.m && wait && t.tgt && t.direct && !t.dwOff && !t.lost && t.age > .5 && t.sp < Math.max(90, G.W * .11)) { t.dw += dt / wait; if (t.dw >= 1) { t.dw = 0; t.dwOff = true; send(t.tgt, 'pointerdown', t); send(t.tgt, 'pointerup', t); click(t.tgt, t); } } else if (!t.m) t.dw = Math.max(0, t.dw - dt * 3); if (t.pin > .6) { t.oe = t.tgt; t.ot = k.now; } if (k.menu) t.tgt?.style.setProperty('--dw', t.dwOff ? 0 : cl(t.dw, 0, 1).toFixed(3));
+    t.age = (t.age || 0) + dt; const sp = t.lp ? Math.hypot(t.pt.x - t.lp.x, t.pt.y - t.lp.y) / dt : 0; t.lp = { ...t.pt }; t.sp = (t.sp || 0) + (sp - (t.sp || 0)) * .3; const wait = k.menu ? .95 : t.point ? 1.25 : (k.dlg || t.tgt?.matches('.bk,.hn')) ? 1.5 : 0;
+    if (!t.m && wait && t.tgt && t.direct && !t.dwOff && !t.lost && t.age > .5 && t.sp < Math.max(90, G.W * .11)) { t.dw += dt / wait; if (t.dw >= 1) { t.dw = 0; t.dwOff = true; send(t.tgt, 'pointerdown', t); send(t.tgt, 'pointerup', t); click(t.tgt, t); } } else if (!t.m && !t.lost) t.dw = Math.max(0, t.dw - dt * 2); if (t.pin > .6) { t.oe = t.tgt; t.ot = k.now; } if (k.menu) t.tgt?.style.setProperty('--dw', t.dwOff ? 0 : cl(t.dw, 0, 1).toFixed(3));
   }
   if (hook) { k.two = 0; W.held = false; return hook(hs.map(t => ({ P: t.P, c: t.c, pt: t.pt, open: t.open, pinch: t.pinch && !t.m }))); }
   const pin = hs.filter(t => t.m === 'volno'); if (pin.length) W.touchT = G.time;
@@ -110,7 +110,7 @@ function draw(_, t, dt) {
     for (const [w, a] of [[8, .10], [1.6, al]]) { x.lineWidth = w; x.strokeStyle = rgba(c, a); for (const b of BONES) { x.beginPath(); b.forEach((i, j) => x[j ? 'lineTo' : 'moveTo'](X(h.P[i]), Y(h.P[i]))); x.stroke(); } } x.fillStyle = rgba(c, al); for (const i of [4, 8, 12, 16, 20]) { x.beginPath(); x.arc(X(h.P[i]), Y(h.P[i]), 3, 0, TAU); x.fill(); }
     const g = h.m === 'ui' || h.m === 'range' ? h.el : h.m ? null : h.tgt; if (g?.isConnected) { const r = g.getBoundingClientRect(), b = h.box ||= { l: d.x, t: d.y, r: d.x, b: d.y }, z = 1 - Math.exp(-dt * 22), o = on ? 2 : 7; b.l += (r.left - o - b.l) * z; b.t += (r.top - o - b.t) * z; b.r += (r.right + o - b.r) * z; b.b += (r.bottom + o - b.b) * z; const n = Math.min(14, (b.r - b.l) / 3, (b.b - b.t) / 3); x.fillStyle = rgba(2, on ? .22 : .09); x.fillRect(b.l, b.t, b.r - b.l, b.b - b.t); x.lineWidth = 2.5; x.strokeStyle = rgba(2, 1); for (const [cx, cy, sx, sy] of [[b.l, b.t, 1, 1], [b.r, b.t, -1, 1], [b.l, b.b, 1, -1], [b.r, b.b, -1, -1]]) { x.beginPath(); x.moveTo(cx + sx * n, cy); x.lineTo(cx, cy); x.lineTo(cx, cy + sy * n); x.stroke(); } } else h.box = null;
     // kroužek se stahuje, jak se prsty blíží k sobě
-    const cR = on ? 7 : 8 + 15 * cl((h.pin - .33) / .5, 0, 1); x.lineWidth = 4.5; x.strokeStyle = '#02060acc'; x.beginPath(); x.arc(d.x, d.y, cR, 0, TAU); x.stroke(); x.lineWidth = 2.2; x.strokeStyle = on ? rgba(2, 1) : '#eafaff'; x.beginPath(); x.arc(d.x, d.y, cR, 0, TAU); x.stroke(); x.fillStyle = on ? rgba(2, 1) : '#fff'; x.beginPath(); x.arc(d.x, d.y, on ? 4.5 : 2.6, 0, TAU); x.fill();
+    const cR = on ? 7 : 8 + 15 * cl((h.pin - .37) / .5, 0, 1); x.lineWidth = 4.5; x.strokeStyle = '#02060acc'; x.beginPath(); x.arc(d.x, d.y, cR, 0, TAU); x.stroke(); x.lineWidth = 2.2; x.strokeStyle = on ? rgba(2, 1) : '#eafaff'; x.beginPath(); x.arc(d.x, d.y, cR, 0, TAU); x.stroke(); x.fillStyle = on ? rgba(2, 1) : '#fff'; x.beginPath(); x.arc(d.x, d.y, on ? 4.5 : 2.6, 0, TAU); x.fill();
     if (h.dw > .08) { x.lineWidth = 4; x.strokeStyle = rgba(2, 1); x.beginPath(); x.arc(d.x, d.y, 29, -Math.PI / 2, -Math.PI / 2 + TAU * h.dw); x.stroke(); } if (h.ring > 0) { x.lineWidth = 2.5 * h.ring; x.strokeStyle = rgba(2, h.ring); x.beginPath(); x.arc(d.x, d.y, 10 + (1 - h.ring) * 46, 0, TAU); x.stroke(); h.ring -= dt * 2.6; }
   }
   const p = k.tr.filter(h => h.m === 'volno'); if (p.length === 2) { x.setLineDash([3, 8]); x.lineWidth = 2; x.strokeStyle = rgba(2, .8); x.beginPath(); x.moveTo(p[0].d.x, p[0].d.y); x.lineTo(p[1].d.x, p[1].d.y); x.stroke(); x.setLineDash([]); }
