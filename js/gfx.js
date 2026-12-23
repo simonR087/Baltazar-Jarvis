@@ -78,7 +78,7 @@ export function camUpdate(dt) {
     G.cam.lookAt(G.look);
   }
   if (G.shake > .0005) { const s = G.shake; G.cam.rotation.x += (Math.random() - .5) * .035 * s; G.cam.rotation.y += (Math.random() - .5) * .035 * s; G.cam.rotation.z += (Math.random() - .5) * .03 * s; G.shake *= Math.exp(-dt * 4.5); }
-  const up = G.outside ? 0 : G.portrait ? .07 : .028; if (up || G.sideShift) G.cam.setViewOffset(G.W, G.H, (G.sideShift || 0) * G.W, up * G.H, G.W, G.H); else if (G.cam.view) G.cam.clearViewOffset();
+  const up = (G.outside ? 0 : G.portrait ? .07 : .028) + (G.upS = (G.upS || 0) + ((G.upShift || 0) - (G.upS || 0)) * e); G.sideS = (G.sideS || 0) + ((G.sideShift || 0) - (G.sideS || 0)) * e; if (Math.abs(up) > .0005 || Math.abs(G.sideS) > .0005) G.cam.setViewOffset(G.W, G.H, G.sideS * G.W, up * G.H, G.W, G.H); else if (G.cam.view) G.cam.clearViewOffset();
   G.cam.updateProjectionMatrix(); G.cam.updateMatrixWorld();
 }
 export function render(dt) {

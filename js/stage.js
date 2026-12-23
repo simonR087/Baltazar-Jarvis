@@ -4,6 +4,7 @@ import { G } from './gfx.js';
 import { Sub, rings, HU, SN, rnd, rr, PX } from './holo.js';
 import { armorMaterial } from './armor.js';
 import { mergedSuit } from './suit.js';
+import { dress, paintMat, SUITS } from './outfit.js';
 const PI = Math.PI;
 export const POD_SCHEMES = ['sumava', 'uhel', 'petrin', 'stribro', 'snezka', 'levandule'];
 
@@ -69,12 +70,16 @@ void main(){float a=atan(p.x,-p.z)/6.28318;float u=a*56.;vec2 c=vec2(u,p.y*.9+st
     g.add(new T.Mesh(shellG, shellM), new T.Mesh(frame, metal), new T.Mesh(lightsG, lm), back);
     const m = armorMaterial(k, { lite: true }), su = new T.Mesh(suitG, m); su.position.set(0, .12, -.02); g.add(su);
     const glass = new T.Mesh(new T.CylinderGeometry(.80, .80, 2.55, 28, 1, true, -1.32, 2.64), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...HU, uK: { value: 0 } }, vertexShader: 'varying vec3 vN,vV;varying vec2 v;void main(){v=uv;vN=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);vV=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 vN,vV;varying vec2 v;uniform float uK;uniform vec3 uC1;void main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),3.);float st=smoothstep(.02,.0,abs(v.x-.3-v.y*.12))*.10+smoothstep(.05,.0,abs(v.x-.38-v.y*.12))*.05;gl_FragColor=vec4(mix(uC1,vec3(1.),.4)*(f*.30+st)*uK,1.);}' })); glass.position.y = 1.42; g.add(glass);
-    S.pods.push({ g, su, m, lm, back, glass, k, on: 0, want: .5, home: su.position.clone(), a });
+    const pod = { g, su, m, lm, back, glass, k, on: 0, want: .5, home: su.position.clone(), a, cape: null, cfg: null };
+    /** převlékne figurínu v kóji */
+    pod.wear = c => { pod.cfg = c; if (pod.cape) { pod.cape.removeFromParent(); pod.cape.geometry.dispose(); pod.cape.material.dispose(); pod.cape = null; } if (su.geometry !== suitG) su.geometry.dispose(); su.geometry = mergedSuit('stand', q => { q.wing = .1; dress(q, c); }); paintMat(m, c); const cp = su.geometry.userData.cape; if (cp) { su.geometry.userData = {}; cp.position.copy(su.position); g.add(pod.cape = cp); } };
+    S.pods.push(pod);
   });
+  S.dressPods = async nap => { for (const p of S.pods) { p.wear(SUITS[p.k]); await nap(); } };
   S.power = 0; S.powT = 1; S.alarm = 0;
   S.update = (t, dt) => {
     S.power += (S.powT - S.power) * (1 - Math.exp(-dt * 1.8)); const p = S.power, al = S.alarm, w = al ? .55 + .45 * Math.sin(t * 7) : 1; fl.material.uniforms.uPow.value = p; wall.material.uniforms.uPow.value = p * (al ? w : 1); strip.color.copy(S.stripC).lerp(HU.uC1.value, .55).multiplyScalar(1.5 * p * w); cone.material.uniforms.uP.value = (S.coneT ?? 1) * p; S.glowK = (S.glowK ?? 1) + ((S.glowT ?? 1) - (S.glowK ?? 1)) * (1 - Math.exp(-dt * 2)); S.doorM.color.copy(HU.uC1.value).multiplyScalar(.16 * p * w); S.glow.intensity = 6 * S.glowK * p * (1 + HU.uLevel.value * 1.6); S.glow.color.copy(HU.uC1.value); ceil.rotation.y = t * .02; bl.rotation.z = t * .05;
-    S.pods.forEach((q, i) => { q.on += (q.want * p - q.on) * (1 - Math.exp(-dt * 3)); q.m.envMapIntensity = .06 + q.on * .95; q.m.userData.u.uGlow.value = q.on * 1.0 * (1 + HU.uLevel.value * .5); q.lm.color.copy(S.stripC).lerp(HU.uC1.value, .4).multiplyScalar(.12 + q.on * 1.7); q.back.material.uniforms.uK.value = q.on * 1.1; q.back.material.uniforms.uC.value.copy(HU.uC1.value); q.glass.material.uniforms.uK.value = q.on * (q.open ? 0 : 1); });
+    S.pods.forEach((q, i) => { q.on += (q.want * p - q.on) * (1 - Math.exp(-dt * 3)); q.m.envMapIntensity = .06 + q.on * .95; if (q.cape) { q.cape.visible = q.su.visible && q.m.userData.u.uRev.value > .75; q.cape.rotation.y = q.su.rotation.y; q.cape.material.envMapIntensity = .03 + q.on * .5; } q.m.userData.u.uGlow.value = q.on * 1.0 * (1 + HU.uLevel.value * .5); q.lm.color.copy(S.stripC).lerp(HU.uC1.value, .4).multiplyScalar(.12 + q.on * 1.7); q.back.material.uniforms.uK.value = q.on * 1.1; q.back.material.uniforms.uC.value.copy(HU.uC1.value); q.glass.material.uniforms.uK.value = q.on * (q.open ? 0 : 1); });
   };
   return S;
 }

@@ -18,7 +18,7 @@ export async function initWorld(canvas, prog = () => { }) {
   G.scene.environment = studioEnv(G.renderer); G.scene.environmentIntensity = .85;
   const [eb] = await Promise.all([fetch('assets/earth.bin').then(r => r.arrayBuffer()), loadSuit()]); prog(.45, 'zbroj');
   const nap = () => new Promise(r => setTimeout(r, 0));
-  W.stage = buildStage(); await nap(); prog(.6, 'hangár'); W.morph = new Morph(N); G.scene.add(W.root); W.root.add(W.morph.o);
+  W.stage = buildStage(); await nap(); await W.stage.dressPods(nap); prog(.6, 'hangár'); W.morph = new Morph(N); G.scene.add(W.root); W.root.add(W.morph.o);
   for (const [k, f] of [['jadro', S.core], ['reaktor', S.reactor], ['kepler', S.kepler], ['zeme', n => S.earth(n, eb)], ['mesto', S.city], ['teserakt', S.tesseract], ['toustovac', S.toaster], ['dira', n => blackhole(n, G.mobile)], ['strom', tree], ['zbroj', S.armor]]) { const s = W.subs[k] = f(N); W.root.add(s.group); await nap(); prog(.6 + .35 * Object.keys(W.subs).length / 10, k); }
   G.onResize = () => { PX.value = G.H * G.renderer.getPixelRatio() / (2 * Math.tan(17 * Math.PI / 180)); }; G.onResize(); W.applyView(true);
   return W;
@@ -54,7 +54,7 @@ W.frame = dt => {
       else { s.in = Math.max(0, s.in - dt / .42); r.value = s.in; if (s.a) s.a.u.uRev.value = s.in; s.solid?.(s.in); if (s.in <= 0) { s.group.visible = false; s.ex = 0; } }
       s.update(t, dt, G, W.spec);
     }
-    W.morph.update(dt, W.cur ? (W.cur.name === 'zbroj' ? .03 : .10) : W.quiet ? 0 : .5); W.stage.update(t, dt);
+    W.morph.update(dt, W.cur ? (W.pk ?? (W.cur.name === 'zbroj' ? .03 : .10)) : W.quiet ? 0 : .5); W.stage.update(t, dt);
   }
   for (const f of W.tick) f(t, dt); camUpdate(dt); G.bkT = W.cur?.bk ?? 1; if (W.stage.root.visible && !G.skip) W.stage.mirror(); render(dt);
 };

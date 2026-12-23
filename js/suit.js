@@ -32,7 +32,7 @@ export const flameMat = () => new T.ShaderMaterial({ transparent: true, depthWri
 
 export class Armor {
   constructor({ lo = false, scheme = 'golem' } = {}) {
-    const P = parts(lo); this.root = new T.Group(); this.body = new T.Group(); this.root.add(this.body); this.mat = armorMaterial(scheme, { lite: lo }); this.u = this.mat.userData.u; this.j = {}; this.meshes = [];
+    const P = parts(lo); this.lo = lo; this.jets = []; this.decals = []; this.cape = null; this.hm = null; this.root = new T.Group(); this.body = new T.Group(); this.root.add(this.body); this.mat = armorMaterial(scheme, { lite: lo }); this.u = this.mat.userData.u; this.j = {}; this.meshes = [];
     this.body.position.y = .97; const pos = { };
     const mk = (name, sfx, par, w, pw) => { const g = new T.Group(); g.position.set(w[0] - pw[0], w[1] - pw[1], w[2] - pw[2]); par.add(g); this.j[name + sfx] = g; pos[name + sfx] = w; return g; };
     for (const side of ['R', 'L']) for (const [n, par, x, y, z, mir] of J) {
@@ -41,12 +41,16 @@ export class Armor {
       mk(n, side, p, [x, y, z], pw); if (n === 'sh') { const g = mk('pad', side, p, [x, y, z], pw); g.name = 'pad'; }
     }
     { const g = new T.Group(); g.position.set(0, .215, .035); this.j.head.add(g); this.j.visor = g; pos.visor = [0, 1.845, .025]; }
-    for (const k in P) { const g = P[k], ud = g.userData; for (const s of ud.mirror ? ['R', 'L'] : ['']) { const jn = ON[k] + s, w = pos[jn], m = new T.Mesh(g, this.mat), base = new T.Vector3(ud.pivot[0] - w[0], ud.pivot[1] - w[1], ud.pivot[2] - w[2]); m.position.copy(base); m.userData = { k, s, base, ex: new T.Vector3(...EX[k]), i: this.meshes.length }; this.j[jn].add(m); this.meshes.push(m); } }
+    for (const k in P) { const g = P[k], ud = g.userData; for (const s of ud.mirror ? ['R', 'L'] : ['']) { const jn = ON[k] + s, w = pos[jn], m = new T.Mesh(g, this.mat), base = new T.Vector3(ud.pivot[0] - w[0], ud.pivot[1] - w[1], ud.pivot[2] - w[2]); m.position.copy(base); m.userData = { k, s, base, ex: new T.Vector3(...EX[k]), i: this.meshes.length, sc: new T.Vector3(1, 1, 1) }; this.j[jn].add(m); this.meshes.push(m); } }
     this.pose = {}; this.target = POSES.stand; this.speed = 4; this.ex = 0; this.vis = 0; this.visT = 0; this.asm = null; this.apply(1);
     // trysky
     this.fl = []; const fm = this.fm = flameMat(); for (const [jn, p, r, s] of [['wrR', [-.03, -.06, 0], [0, 0, -PI / 2], .8], ['wrL', [-.03, -.06, 0], [0, 0, -PI / 2], .8], ['ankR', [0, -.12, .005], [0, 0, 0], 1.25], ['ankL', [0, -.12, .005], [0, 0, 0], 1.25]]) { const f = new T.Mesh(flameG, fm); f.position.set(...p); f.rotation.set(...r); f.scale.set(s, .55 * s, s); f.frustumCulled = false; this.j[jn].add(f); this.fl.push(f); } this.thrust = 0; this.fl.forEach(f => f.visible = false);
   }
-  holo(on, mat) { this.meshes.forEach(m => m.material = on ? mat : this.mat); }
+  holo(on, mat) { this.hm = on ? mat : null; this.meshes.forEach(m => m.material = on ? mat : this.mat); this.decals.forEach(d => d.visible = !on); }
+  // ---- výměnné díly (viz outfit.js)
+  undress() { this.meshes = this.meshes.filter(m => { if (!m.userData.mod) return true; m.removeFromParent(); return false; }); this.jets.forEach(f => { f.removeFromParent(); this.fl.splice(this.fl.indexOf(f), 1); }); this.jets = []; this.decals.forEach((d, i) => { d.removeFromParent(); d.geometry.dispose(); if (!i) { d.material.map.dispose(); d.material.dispose(); } }); this.decals = []; this.cape?.dispose(); this.cape = null; }
+  addMod(j, m) { this.j[j].add(m); this.meshes.push(m); }
+  addJet(p, at) { const f = new T.Mesh(flameG, this.fm); f.position.set(...at); f.scale.set(1.15, .6, 1.15); f.frustumCulled = false; f.visible = false; p.add(f); this.fl.push(f); this.jets.push(f); }
   to(p, speed = 4) { this.target = typeof p === 'string' ? POSES[p] : p; this.speed = speed; }
   apply(k) {
     const T_ = this.target; for (const n in this.j) { if (n.endsWith('_m') || n === 'visor') continue; const t = T_[n === 'pelvis' ? 'root' : n] || [0, 0, 0], c = this.pose[n] ||= [0, 0, 0]; for (let i = 0; i < 3; i++) c[i] += (t[i] - c[i]) * k; if (!n.startsWith('pad')) this.j[n].rotation.set(c[0], c[1], c[2]); }
@@ -54,9 +58,10 @@ export class Armor {
     this.py ||= 0; this.py += ((T_.y || 0) - this.py) * k; this.body.position.y = .97 + this.py;
   }
   /** rozlet dílů a postupné složení; cb(díl) při dosednutí */
-  assemble(dur = 4.2, cb, far = 3.4) {
+  assemble(dur = 4.2, cb, far = 3.4, org = null) {
+    this.root.updateMatrixWorld(true);
     const order = { boot: 0, shin: 1, thigh: 2, pelvis: 3, abdomen: 4, chest: 5, reactor: 6, neck: 6, upperarm: 7, forearm: 8, hand: 9, thumb: 9, fingers: 9, pauldron: 10, helmet: 11, mask: 13 };
-    this.asm = { t: 0, dur, cb, it: this.meshes.map(m => { const o = order[m.userData.k], a = Math.random() * 6.283, r = far * (.7 + Math.random() * .6); return { m, d: o / 14 * .78 + Math.random() * .025, from: new T.Vector3(Math.cos(a) * r, (Math.random() - .3) * far, Math.sin(a) * r * .8 + 1), rot: new T.Vector3((Math.random() - .5) * 9, (Math.random() - .5) * 9, (Math.random() - .5) * 9), hit: false }; }) };
+    this.asm = { t: 0, dur, cb, it: this.meshes.map(m => { const o = order[m.userData.k] ?? 12, a = Math.random() * 6.283, r = far * (.7 + Math.random() * .6); return { m, d: o / 14 * .78 + Math.random() * .025, small: !!org, from: org ? m.parent.worldToLocal((typeof org === 'function' ? org(m) : org).clone()).sub(m.userData.base) : new T.Vector3(Math.cos(a) * r, (Math.random() - .3) * far, Math.sin(a) * r * .8 + 1), rot: new T.Vector3((Math.random() - .5) * 9, (Math.random() - .5) * 9, (Math.random() - .5) * 9), hit: false }; }) };
     this.update(0);
   }
   update(dt) {
@@ -64,13 +69,14 @@ export class Armor {
     this.j.visor.rotation.x = -e * 1.18; this.j.visor.position.set(0, .215 + e * .055, .035 + Math.sin(e * PI) * .05 - e * .02);
     if (this.asm) {
       const A = this.asm; A.t += dt; let done = true;
-      for (const q of A.it) { const t = Math.min(1, Math.max(0, (A.t / A.dur - q.d) / .2)), k = 1 - (1 - t) ** 3, u = 1 - k; q.m.visible = t > 0; q.m.position.copy(q.m.userData.base).addScaledVector(q.from, u); q.m.rotation.set(q.rot.x * u, q.rot.y * u, q.rot.z * u); if (t >= 1) { if (!q.hit) { q.hit = true; A.cb?.(q.m); } } else done = false; }
-      if (done) { this.asm = null; this.meshes.forEach(m => { m.position.copy(m.userData.base); m.rotation.set(0, 0, 0); m.visible = true; }); }
+      for (const q of A.it) { const t = Math.min(1, Math.max(0, (A.t / A.dur - q.d) / .2)), k = 1 - (1 - t) ** 3, u = 1 - k; q.m.visible = t > 0 && !q.m.userData.hid; if (q.small) q.m.scale.copy(q.m.userData.sc).multiplyScalar(.12 + .88 * k); q.m.position.copy(q.m.userData.base).addScaledVector(q.from, u); q.m.rotation.set(q.rot.x * u, q.rot.y * u, q.rot.z * u); if (t >= 1) { if (!q.hit) { q.hit = true; A.cb?.(q.m); } } else done = false; }
+      if (done) { this.asm = null; this.meshes.forEach(m => { m.position.copy(m.userData.base); m.rotation.set(0, 0, 0); m.scale.copy(m.userData.sc); m.visible = !m.userData.hid; }); }
     } else if (this.ex !== this._ex) { this._ex = this.ex; this.meshes.forEach(m => m.position.copy(m.userData.base).addScaledVector(m.userData.ex, this.ex)); }
+    if (this.wing !== undefined) this.wing += ((this.wingT ?? .5 + Math.min(1, this.thrust) * .5) - this.wing) * (1 - Math.exp(-dt * 4)); this.clk = (this.clk || 0) + dt; if (!this.asm) for (const m of this.meshes) m.userData.an?.(m, this.clk, dt, this); this.cape?.update(dt, this.clk);
     this.fm.uniforms.uP.value += (this.thrust - this.fm.uniforms.uP.value) * (1 - Math.exp(-dt * 8)); const on = this.fm.uniforms.uP.value > .02; this.fl.forEach((f, i) => f.visible = on && (i > 1 || !this.noPalm));
   }
   world(k, s = '', out = new T.Vector3()) { const m = this.meshes.find(m => m.userData.k === k && m.userData.s === s); m.updateWorldMatrix(true, false); m.geometry.boundingSphere.center && out.copy(m.geometry.boundingSphere.center); return m.localToWorld(out); }
 }
 /** jedna slitá geometrie ve stoje pro hangár a letku */
-export function mergedSuit(pose = 'stand') { const a = new Armor({ lo: true }); a.to(pose); a.apply(1); a.root.updateMatrixWorld(true); const gs = a.meshes.map(m => { const g = m.geometry.clone(); g.userData = {}; const n = g.attributes.normal, p = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) { p[i * 3] = n.getX(i); p[i * 3 + 1] = n.getY(i); p[i * 3 + 2] = n.getZ(i); } g.setAttribute('normal', new T.BufferAttribute(p, 3)); g.applyMatrix4(m.matrixWorld); if (m.matrixWorld.determinant() < 0) { const ix = g.index.array.slice(); for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.setIndex(new T.BufferAttribute(ix, 1)); } return g; }); return T.mergeGeometries(gs); }
+export function mergedSuit(pose = 'stand', wear) { const a = new Armor({ lo: true }); wear?.(a); a.to(pose); a.apply(1); a.meshes.forEach(m => m.userData.an?.(m, .3, .01, a)); if (a.cape) { a.cape.bake(); } a.root.updateMatrixWorld(true); const gs = a.meshes.filter(m => m.visible).map(m => { const g = m.geometry.clone(); g.userData = {}; const n = g.attributes.normal, p = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) { p[i * 3] = n.getX(i); p[i * 3 + 1] = n.getY(i); p[i * 3 + 2] = n.getZ(i); } g.setAttribute('normal', new T.BufferAttribute(p, 3)); g.applyMatrix4(m.matrixWorld); if (m.matrixWorld.determinant() < 0) { const ix = g.index.array.slice(); for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.setIndex(new T.BufferAttribute(ix, 1)); } return g; }); const g = T.mergeGeometries(gs); if (a.cape) { const c = a.cape.m; c.removeFromParent(); g.userData.cape = c; } return g; }
 export { SCHEMES };

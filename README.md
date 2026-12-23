@@ -27,7 +27,13 @@ a otevřít `http://localhost:8000`. Přímo z disku (`file://`) moduly v prohl�
 | Štědrý večer, Ať sněží | stromeček, sníh a Golem v čepici |
 | Dej mi hádanku, Předpověz budoucnost, Zapiš si…, Vyfoť hologram, Úspěchy | drobnosti |
 | Rozlož to, Slož to | díly od sebe a zpátky |
-| Oblékni zbroj, Vystřel, Rentgen, Zatancuj | Golem předvádí |
+| Zbrojnice, Dej Golemovi rohy, Navrhni oblek pro houbaře | obleky na míru: díly, barvy, vzory, nápisy; návrh umí i AI |
+| Hangár, Vezmi si Krakonoše | prohlídka všech obleků |
+| Aréna | sedm soubojů, poslední je toustovač |
+| Nárazové zkoušky | kovadlina, piano, meteorit nebo gumové kuře |
+| Nástup legie | obleky vyletí z kójí a nastoupí |
+| Oblékni zbroj, z kufru, jako nano, Přileť z nebe | čtyři způsoby oblékání |
+| Vystřel, Rentgen, Zatancuj | Golem předvádí |
 | Leť | hra: noční Praha a létající toustovače |
 | Nasaď mi helmu | helma na vaší hlavě přes kameru, otevřená pusa zvedne hledí |
 | Zapni ovládání rukama | štípnutí otáčí, dvě ruce rozkládají, dlaň střílí, mávnutí listuje |
@@ -44,6 +50,7 @@ Obraz z kamery se zpracovává jen v zařízení. Volitelný klíč k AI (Anthro
 - `js/subjects2.js` černá díra a Vánoce, `js/build.js` hologramy na přání a nápisy
 - `js/draw.js`, `js/harp.js`, `js/range.js` kreslení, harfa a střelnice; `js/gravity.js` stav beztíže; `js/awards.js` úspěchy
 - `js/suit.js`, `js/armor.js` Golem; jeho tvar počítá `tools/build_suit.py`
+- `js/outfit.js` díly, vzory a hotové obleky, `js/closet.js` skříň; `js/armory.js`, `js/hangar.js`, `js/arena.js`, `js/crash.js`, `js/legion.js` režimy s obleky; `js/suitup.js` oblékání a zbraně, `js/debris.js` ulomené díly
 - `js/flight.js`, `js/city.js` let; `js/mirror.js`, `js/hands.js` kamera
 - `js/voice.js`, `js/tts.worker.js`, `js/g2p.js`, `js/psola.js` český hlas přímo v prohlížeči; `js/audio.js` hudba a zvuky
 
