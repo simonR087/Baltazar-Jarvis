@@ -20,27 +20,42 @@ let F = null, TP, BG; export const dbg = () => F;
 // klidové směry kostí zbroje (strana R), viz klouby v suit.js
 const REST = { sh: V(.024, -.28, -.005), el: V(.016, -.268, .01), hip: V(.014, -.42, .005), knee: V(.006, -.41, -.025) }, PRE = {}; for (const k in REST) PRE[k] = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(REST[k].clone().normalize(), V(0, -1, 0)));
 
-export async function start(o) {
-  const v = await camera(1280, 720); if (!v) return null; const mk = (k, f, p) => task(k, f, p).catch(e => (console.error(e), null)), pl = await mk('PoseLandmarker', 'pose_landmarker_lite.task', { numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 }); if (!pl) { v.end(); return null; }
-  const hl = await mk('HandLandmarker', 'hand_landmarker.task', { runningMode: 'IMAGE', numHands: 1, minHandDetectionConfidence: .35, minHandPresenceConfidence: .4 });
-  TP ||= toasterParts(); BG ||= breadGeo(); G.fx.fadeTo = 0; await new Promise(r => setTimeout(r, 450)); const root = new T.Group(); G.scene.add(root); const tex = new T.VideoTexture(v); tex.colorSpace = T.SRGBColorSpace;
+/** obraz z kamery přes celé pozadí */
+export function backdrop(v, root) {
+  const tex = new T.VideoTexture(v); tex.colorSpace = T.SRGBColorSpace;
   const bg = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: tex }, s: { value: new T.Vector2(1, 1) }, uTime: HU.uTime, uC1: HU.uC1, uF: { value: new T.Vector3(.5, .5, 0) }, uA: { value: 1 }, uB: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D t;uniform vec2 s;uniform float uTime,uA,uB;uniform vec3 uC1,uF;void main(){vec2 u=(v-.5)*s+.5;u.x=1.-u.x;vec3 c=texture2D(t,u).rgb;float l=dot(c,vec3(.3,.6,.1));vec2 q=(v-uF.xy)*vec2(uA,1.);float d=length(q*vec2(1.,.62)),k=mix(1.,smoothstep(.85,.1,d),.5*uF.z);vec3 g=mix(vec3(l),c,.72)*mix(vec3(1.),uC1*1.5,.22)*(.34+.4*k);
 if(uB>.001){float y=.40-v.y;vec3 n=uC1*(.012+.10*exp(-abs(y)*9.))+uC1*.05*smoothstep(.75,.0,length(q));if(y>0.){float z=.16/(y+.004);vec2 p=vec2((v.x-.5)*uA*z*2.2,z+uTime*.12);vec2 f=abs(fract(p*1.5)-.5);float w=.012*z*1.6+.006;float ln=max(smoothstep(w,.0,f.x),smoothstep(w,.0,f.y));n+=uC1*ln*.34*exp(-z*.34);}g=mix(g,n,uB);}
 gl_FragColor=vec4(g,1.);}` })); bg.frustumCulled = false; bg.renderOrder = -30; root.add(bg);
-  const a = new Armor(); a.u.uRev.value = 1; a.u.uGlow.value = 1.7; root.add(a.root); a.root.visible = false; // klouby bez hierarchie: každý dostává matici rovnou z těla
+  return { tex, bg };
+}
+/** klouby zbroje bez hierarchie: každý dostává matici rovnou z těla */
+export function detach(a) {
   for (const n in a.j) { if (n.endsWith('_m') || /^(kn[RL]|visor)$/.test(n)) continue; const g = a.j[n]; a.root.add(g); g.matrixAutoUpdate = false; } a.target = { knR: [0, 0, .2], knL: [0, 0, .2] }; a.speed = 14;
   const occ = new T.Group(), om = new T.MeshBasicMaterial({ colorWrite: false }), og = new T.SphereGeometry(1, 32, 24); for (const [s, p] of [[[.0686, .0983, .0729], [0, .128, .011]], [[.051, .051, .055], [0, .075, .026]]]) { const m = new T.Mesh(og, om); m.scale.set(...s); m.position.set(...p); m.renderOrder = -10; m.frustumCulled = false; occ.add(m); } a.j.head.add(occ);
+  return occ;
+}
+export function lights(root) {
   const k1 = new T.DirectionalLight(0xffffff, 2.3), k2 = new T.DirectionalLight(0x7fd8ff, 1.7), k3 = new T.DirectionalLight(0xffa25a, 1.4), pt = new T.PointLight(0xffd9a0, 0, 5, 1.6); k1.position.set(1, 4, 3); k2.position.set(-4, 2, -4); k3.position.set(4, .4, -2); for (const k of [k1, k2, k3]) { root.add(k, k.target); k.target.position.set(0, CY, -2.5); } root.add(pt);
+  return pt;
+}
+export const orb = root => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { uK: { value: 0 }, uTime: HU.uTime }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec2 v;uniform float uK,uTime;void main(){float d=length(v),a=atan(v.y,v.x);float c=exp(-d*d*22.)*2.6+.5*exp(-pow((d-.52)*13.,2.))*(.6+.4*sin(a*6.+uTime*9.))+.22*exp(-d*4.);c*=smoothstep(1.,.7,d)*uK;gl_FragColor=vec4(vec3(1.,.82,.52)*c*2.4,1.);}' })); m.frustumCulled = false; m.renderOrder = 30; m.visible = false; root.add(m); return m; };
+/** zapůjčí výpočty postavy jinému tělu (souboj dvou hráčů) */
+export function onBody(b, fn) { const k = F; F = b; try { return fn(); } finally { F = k; } }
+export async function start(o) {
+  const v = await camera(1280, 720); if (!v) return null; const mk = (k, f, p) => task(k, f, p).catch(e => (console.error(e), null)), pl = await mk('PoseLandmarker', 'pose_landmarker_lite.task', { numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 }); if (!pl) { v.end(); return null; }
+  const hl = await mk('HandLandmarker', 'hand_landmarker.task', { runningMode: 'IMAGE', numHands: 1, minHandDetectionConfidence: .35, minHandPresenceConfidence: .4 });
+  TP ||= toasterParts(); BG ||= breadGeo(); G.fx.fadeTo = 0; await new Promise(r => setTimeout(r, 450)); const root = new T.Group(); G.scene.add(root); const { tex, bg } = backdrop(v, root);
+  const a = new Armor(); a.u.uRev.value = 1; a.u.uGlow.value = 1.7; root.add(a.root); a.root.visible = false; // klouby bez hierarchie: každý dostává matici rovnou z těla
+  const occ = detach(a), pt = lights(root);
   const st = (c, m, r) => new T.MeshStandardMaterial({ color: c, metalness: m, roughness: r, envMapIntensity: 1.5 }), add = (c, k) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
-  const orb = () => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { uK: { value: 0 }, uTime: HU.uTime }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec2 v;uniform float uK,uTime;void main(){float d=length(v),a=atan(v.y,v.x);float c=exp(-d*d*22.)*2.6+.5*exp(-pow((d-.52)*13.,2.))*(.6+.4*sin(a*6.+uTime*9.))+.22*exp(-d*4.);c*=smoothstep(1.,.7,d)*uK;gl_FragColor=vec4(vec3(1.,.82,.52)*c*2.4,1.);}' })); m.frustumCulled = false; m.renderOrder = 30; m.visible = false; root.add(m); return m; };
-  const hc = document.createElement('canvas'); hc.width = hc.height = 256; F = { hc, hx: hc.getContext('2d'), o, v, pl, hl, root, tex, bg, a, occ, occOn: true, pt, t: 0, last: -1, n: 0, ms: [12, 9], P: Array.from({ length: 33 }, () => V()), Q: Array.from({ length: 33 }, () => V()), vis: new Float32Array(33), vT: new Float32Array(33), s: 0, w: .9, first: 0, seen: -9, seg: {}, hand: [], hs: SD.map((s, i) => ({ s, i, c: 0, cool: 0, orb: orb(), pos: V(), dir: V(), f: V(), up: V(), t: V(), hot: 0, dw: 0 })), foes: [], toast: [], rk: [], pops: [], bits: [], next: 6, score: 0, run: 0, best: mem.get('zkusebna', 0), aim: true, kick: 0, both: 0, sup: 0, supC: 0, rkC: 0, shots: 0, room: false, dark: st(0x14181d, .5, .5), bread: st(0xc98540, 0, .85), ora: add(0xff7a2a, 3), rot: add(0x9fdcff, .22), cur: null, env: G.scene.environmentIntensity, low: 0 };
+  const hc = document.createElement('canvas'); hc.width = hc.height = 256; F = { hc, hx: hc.getContext('2d'), o, v, pl, hl, root, tex, bg, a, occ, occOn: true, pt, t: 0, last: -1, n: 0, ms: [12, 9], P: Array.from({ length: 33 }, () => V()), Q: Array.from({ length: 33 }, () => V()), vis: new Float32Array(33), vT: new Float32Array(33), s: 0, w: .9, first: 0, seen: -9, seg: {}, hand: [], hs: SD.map((s, i) => ({ s, i, c: 0, cool: 0, orb: orb(root), pos: V(), dir: V(), f: V(), up: V(), t: V(), hot: 0, dw: 0 })), foes: [], toast: [], rk: [], pops: [], bits: [], next: 6, score: 0, run: 0, best: mem.get('zkusebna', 0), aim: true, kick: 0, both: 0, sup: 0, supC: 0, rkC: 0, shots: 0, room: false, dark: st(0x14181d, .5, .5), bread: st(0xc98540, 0, .85), ora: add(0xff7a2a, 3), rot: add(0x9fdcff, .22), cur: null, env: G.scene.environmentIntensity, low: 0 };
   F.sprites = root; W.mode = 'zrcadlo'; W.stage.root.visible = false; F.hid = Object.values(W.subs).map(s => [s, s.group.visible]); F.hid.forEach(([s]) => s.group.visible = false); W.morph.o.visible = false; G.freeCam = G.outside = true; G.cam.position.set(0, CY, 0); G.cam.rotation.set(0, 0, 0); G.cam.up.set(0, 1, 0); G.scene.environmentIntensity = .85; document.body.classList.add('mirror', 'tryon'); put(C.cur); ui();
   H.draw.push(draw); const cb = bus.on('part', t => { if (F) { F.sub = t; F.subT = 5; } }); F.off = () => bus.off('part', cb); $('#gl').addEventListener('pointerdown', tap); G.fx.fadeTo = 1; if (o.duel) duel(); return { frame, after, stop, cmd };
 }
 function put(c) { const f = F; f.cur = c; dress(f.a, c); f.a.meshes.forEach(m => m.frustumCulled = false); $('#mode')?.querySelectorAll('.paint').forEach(b => b.setAttribute('aria-pressed', b.title === c.n)); }
 function ui() {
-  const m = $('#mode'); m.hidden = false; m.innerHTML = `<button class="bk big" type="button">Zpět do dílny</button><div class="tr"><button class="nx big" type="button">Další oblek</button><button class="ph2 big" type="button">Vyfotit</button><button class="du big" type="button">Souboj</button></div><ul class="lg"><li><b>Zvednutá ruka</b>pálí</li><li><b>Zvednutá pěst</b>rakety</li><li><b>Dlaně u hrudi</b>velký paprsek</li><li><b>Obě ruce rovně nahoru</b>další oblek</li><li><b>Ruce v bok</b>fotka</li><li><b>Ruce zkřížené do X</b>zpět do dílny</li></ul><div class="mb"><div class="pal"></div><div class="seg"><button type="button" class="ci" aria-pressed="true">Toustovače</button><button type="button" class="ro" aria-pressed="false">Skrýt pokoj</button><button type="button" class="mi">Mluvit</button></div></div>`;
-  const on = (s, f) => m.querySelector(s).onclick = () => { sfx('click'); F && f(); }; on('.bk', () => stop()); on('.nx', () => next(1)); on('.ph2', photo); on('.du', () => duel()); on('.ci', () => aim(!F.aim)); on('.ro', () => room(!F.room)); on('.mi', () => $('#orb').click()); 
+  const m = $('#mode'); m.hidden = false; m.innerHTML = `<button class="bk big" type="button">Zpět do dílny</button><div class="tr"><button class="nx big" type="button">Další oblek</button><button class="ph2 big" type="button">Vyfotit</button><button class="du big" type="button">Souboj</button><button class="vz big" type="button">Dva hráči</button></div><ul class="lg"><li><b>Zvednutá ruka</b>pálí</li><li><b>Zvednutá pěst</b>rakety</li><li><b>Dlaně u hrudi</b>velký paprsek</li><li><b>Obě ruce rovně nahoru</b>další oblek</li><li><b>Ruce v bok</b>fotka</li><li><b>Ruce zkřížené do X</b>zpět do dílny</li></ul><div class="mb"><div class="pal"></div><div class="seg"><button type="button" class="ci" aria-pressed="true">Toustovače</button><button type="button" class="ro" aria-pressed="false">Skrýt pokoj</button><button type="button" class="mi">Mluvit</button></div></div>`;
+  const on = (s, f) => m.querySelector(s).onclick = () => { sfx('click'); F && f(); }; on('.bk', () => stop()); on('.nx', () => next(1)); on('.ph2', photo); on('.du', () => duel()); on('.vz', two); on('.ci', () => aim(!F.aim)); on('.ro', () => room(!F.room)); on('.mi', () => $('#orb').click()); 
   for (const { c } of list()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'paint'; b.title = c.n; b.setAttribute('aria-label', 'Oblek ' + c.n); b.setAttribute('aria-pressed', c.n === F.cur.n); b.style.cssText = `--a:${c.a};--b:${c.b}`; b.innerHTML = '<i></i>'; b.onclick = () => change(c); m.querySelector('.pal').append(b); }
 }
 const aim = q => { F.aim = q; $('#mode .ci').setAttribute('aria-pressed', q); if (!q) { F.foes.forEach(e => F.root.remove(e.m)); F.toast.forEach(e => F.root.remove(e.m)); F.foes = []; F.toast = []; } else F.next = .5; };
@@ -53,12 +68,14 @@ async function duel() {
   f.was = f.aim; aim(false); f.next = 1e9; document.body.classList.add('duel'); f.duel = M.start({ F: f, S, U, XS, ZT, E, s2, at, o: f.o, end: endDuel }); f.du = false;
 }
 function endDuel() { const f = F; if (!f?.duel) return; f.duel.end(); f.duel = null; document.body.classList.remove('duel'); f.ps = null; f.pt0 = f.t + 4; aim(f.was); f.next = 2; f.o.say('soubojKonec'); }
+const two = () => { const a = F.o.act; stop('quiet'); setTimeout(() => a.versus(), 650); };
 function photo() { if (!F || F.cd > 0) return; F.cd = 3; F.cdN = 9; }
 export function stop(q) {
   if (!F) return; const f = F; f.duel?.end(); f.duel = null; document.body.classList.remove('duel'); F = null; f.off(); $('#gl').removeEventListener('pointerdown', tap); H.draw.splice(H.draw.indexOf(draw), 1); if (f.score > f.best) mem.set('zkusebna', f.score); wear(f.cur); G.fx.fadeTo = 0;
   setTimeout(() => { f.v.end(); f.pl.close(); f.hl?.close(); f.tex.dispose(); f.a.undress(); G.scene.remove(f.root); G.freeCam = G.outside = false; G.scene.environmentIntensity = f.env; W.stage.root.visible = true; f.hid.forEach(([s, v]) => s.group.visible = v); W.morph.o.visible = true; W.mode = 'dilna'; document.body.classList.remove('tryon'); G.base = V(0, 2, 8); W.show('zbroj'); W.applyView(); G.fx.fadeTo = 1; f.o.onStop(q); }, 450);
 }
 function cmd(t) {
+  if (/\bdv(a|ou|e)\b|\bdvou hrac|kamarad|proti sobe/.test(t)) return two(), true;
   if (F.duel) { if (F.duel.cmd(t)) return true; } else if (/souboj|bojuj|duel|zapas|souper|vyzvi|poper/.test(t)) return duel(), true;
   if (/dalsi|jiny oblek|prevlec|zmen oblek/.test(t)) next(1); else if (/predchozi|minuly/.test(t)) next(-1); else if (/raket/.test(t)) rockets(); else if (/paprsek|hrud|reaktor/.test(t)) chest(); else if (/hledi|oblicej|maska/.test(t)) { F.a.visT = F.a.visT ? 0 : 1; sfx('visor'); } else if (/vyfot|foto|selfie|snimek/.test(t)) photo(); else if (/skryj|schovej|pozadi|pokoj/.test(t)) room(!F.room); else if (/toustov|cil[eu]?\b|nepratel/.test(t)) aim(!/bez|vypni|zadn|pryc|schov/.test(t)); else if (/^pal|strel|ohen|bum/.test(t)) F.hs.forEach(h => h.on && shoot(h, true)); else if (/konec|stop|svlek|svlec|sundej|zpet|domu|vypni|staci/.test(t)) stop(); else { const s = list().find(s => match(s, t)) || (/golem/.test(t) && list()[0]); if (s) change(s.c); else { F.sub = 'Tady umím: další oblek, rakety, paprsek, hledí, vyfoť, bez toustovačů a zpět.'; F.subT = 5; } } return true;
 }
@@ -93,7 +110,8 @@ const quat = (y, zh, out) => { Y.copy(y).normalize(); Z.copy(zh).addScaledVector
 function set(n, p, q, x, y, z, e = 1, pre) { const g = F.a.j[n]; g.visible = e > .02; m4.compose(p, q, sc.set(x * e, y * e, z * e)); if (pre) m4.multiply(pre); g.matrix.copy(m4); g.matrixWorldNeedsUpdate = true; }
 const seg = (n, on, dt) => { const s = F.seg, o = s[n] ?? 0, v = s[n] = cl(o + (on ? dt : -dt) * 3.2, 0, 1); if (on && o === 0 && F.a.asm === null && F.t - F.first > 5) sfx('clank', .7); return ez(v); };
 const S = V(), Hp = V(), U = V(), XS = V(), ZT = V(), E = V(), t1 = V(), t2 = V(), t3 = V(), HX = V();
-function rig(dt) {
+export const vec = { S, U, XS, ZT, E };
+export function rig(dt) {
   const f = F, P = f.P, v = f.vT, w = f.w, k = 1 - Math.exp(-dt * 24); for (let i = 0; i < 33; i++) P[i].lerp(f.Q[i], k);
   S.addVectors(P[11], P[12]).multiplyScalar(.5); XS.subVectors(P[12], P[11]); const half = XS.length() / 2; XS.normalize(); E.addVectors(P[7], P[8]).multiplyScalar(.5);
   f.hv = (f.hv ?? 0) + ((v[23] && v[24] ? 1 : 0) - (f.hv ?? 0)) * (1 - Math.exp(-dt * 6)); Hp.addVectors(P[23], P[24]).multiplyScalar(.5); t1.subVectors(E, S).normalize().multiplyScalar(.5).add(t2.set(0, 1, 0)).normalize(); t2.subVectors(S, Hp); const Lh = t2.length(); U.copy(t2).normalize().multiplyScalar(f.hv).addScaledVector(t1, 1 - f.hv); U.addScaledVector(XS, -U.dot(XS)).normalize(); const LT = Lh * f.hv + .58 * w * (1 - f.hv), sy = LT / .58; Hp.copy(S).addScaledVector(U, -LT).lerp(t3.addVectors(P[23], P[24]).multiplyScalar(.5), f.hv); ZT.crossVectors(XS, U);
@@ -122,7 +140,7 @@ function rig(dt) {
 const PIT = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -.20);
 
 // ---------- zbraně
-const s2 = p => { const s = toScreen(p); return [s[0], s[1], s[2]]; };
+export const s2 = p => { const s = toScreen(p); return [s[0], s[1], s[2]]; };
 function target(h) { const p = s2(h.pos), e = s2(h.B0), ax = p[0] - e[0], ay = p[1] - e[1], al = Math.hypot(ax, ay), flat = al / G.H > .07; let b = null, bd = F.duel ? 9 : 1.15; for (const [a, k] of F.duel ? [[F.duel.tg, 1]] : [[F.foes, 1], [F.toast, .8]]) for (const q of a) { if (q.dead || q.t < .35) continue; const s = s2(q.m.position), dx = s[0] - p[0], dy = s[1] - p[1], d = Math.hypot(dx, dy) / G.H, an = flat ? Math.acos(cl((dx * ax + dy * ay) / (al * d * G.H || 1), -1, 1)) : 0, c = (d * .7 + an * .38) * k * (q.w || 1); if (c < bd) { bd = c; b = q; } } return b; }
 function shoot(h, force) {
   if (!force && h.cool > 0) return; F.shots++; const q = target(h); h.cool = q ? .34 : .6; const from = h.pos.clone(), to = q ? q.m.position.clone() : from.clone().addScaledVector(h.dir, 6); beam(from, to, 0xffd08a, .012 * F.w * 1.4, .22); beam(from, to, 0xfff4e0, .005 * F.w, .16); h.hot = 1; h.c = .35; sfx('pew'); burst(from, 0xffd9a0, 14, .9, .3); if (q) hit(q); else F.run = 0;
@@ -160,7 +178,7 @@ function spawn() {
   const gold = Math.random() < .14, m = new T.Group(), q = new T.Group(), D = cl(-S.z, .6, 5), z = .105 * D, bm = new T.MeshStandardMaterial({ color: gold ? 0xffb52e : pick([0xcfd6dc, 0x4f9fa8, 0xc9432e, 0xd9c27a]), metalness: .9, roughness: .36, envMapIntensity: 1 }), em = F.ora.clone(); m.add(q); q.add(new T.Mesh(TP.body, bm), new T.Mesh(TP.dark, F.dark), new T.Mesh(TP.glow, em)); const rot = [];
   for (const x of [-.72, .72]) { const d = new T.Mesh(F.dg ||= new T.CircleGeometry(.42, 28).rotateX(-Math.PI / 2), F.rot), b = new T.Mesh(F.bg2 ||= new T.BoxGeometry(.8, .012, .05), F.dark), a = new T.Mesh(F.ag ||= new T.CylinderGeometry(.02, .02, .34, 8), F.dark); d.position.set(x, .42, 0); b.position.copy(d.position); a.position.set(x * .92, .25, 0); q.add(d, b, a); rot.push(b); } m.scale.setScalar(z); const s = Math.random() < .5 ? -1 : 1; m.position.copy(at(s * 1.25, rr(-.1, .7), D * .95)); F.root.add(m); F.foes.push({ m, q, rot, em, bm, gold, z, D, t: 0, s, to: spot(D), v: V(), mv: rr(1.4, 2.6), sh: rr(3, 6), ph: rr(0, 9), life: rr(13, 18) }); sfx('servo', .4);
 }
-const at = (x, y, d) => { const t = Math.tan(G.cam.fov * Math.PI / 360); return V(x * t * G.W / G.H * d, CY + y * t * d, -d); };
+export const at = (x, y, d) => { const t = Math.tan(G.cam.fov * Math.PI / 360); return V(x * t * G.W / G.H * d, CY + y * t * d, -d); };
 /** místo v záběru stranou od hlavy, tlačítek a spodní lišty */
 const spot = D => { for (let i = 0; i < 12; i++) { const x = rr(-.86, .86), y = rr(-.30, .62), p = at(x, y, D * rr(.8, 1)), a = s2(p), b = s2(E); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > G.H * .2 && !(Math.abs(x) > .6 && y > .45) && !F.foes.some(e => e.to?.distanceTo(p) < .32 * D / 2.5)) return p; } return at(pick([-.7, .7]), .2, D * .9); };
 function foes(dt) {
@@ -179,8 +197,12 @@ function detect() {
     if (f.hl && f.first && f.L && f.t - f.seen < .5 && (both || !body)) { const t = performance.now(), o = f.hs, k = f.k = 1 - (f.k || 0), h = o[k].rz || !o[1 - k].rz ? o[k] : o[1 - k]; look(h); f.ms[1] += (performance.now() - t - f.ms[1]) * .1; }
   } catch (e) { if (!f.err) { f.err = 1; console.error(e); } }
 }
+/** ohnisko kamery podle obrazu */
+export function lens(dt) {
+  const f = F; const [va, sa, kx, ky] = cover(), u = f.bg.material.uniforms; u.uA.value = sa; u.s.value.set(kx, ky); u.uB.value += ((f.room ? 1 : 0) - u.uB.value) * (1 - Math.exp(-dt * 6)); G.cam.fov = 2 * Math.atan(TF * ky) * 180 / Math.PI; G.cam.position.set(0, CY, 0); G.cam.rotation.set(0, 0, 0); G.cam.updateMatrixWorld(); G.cam.updateProjectionMatrix();
+}
 function frame(dt) {
-  const f = F; if (!f) return; f.t += dt; f.subT -= dt; f.label -= dt; const [va, sa, kx, ky] = cover(), u = f.bg.material.uniforms; u.uA.value = sa; u.s.value.set(kx, ky); u.uB.value += ((f.room ? 1 : 0) - u.uB.value) * (1 - Math.exp(-dt * 6)); G.cam.fov = 2 * Math.atan(TF * ky) * 180 / Math.PI; G.cam.position.set(0, CY, 0); G.cam.rotation.set(0, 0, 0); G.cam.updateMatrixWorld(); G.cam.updateProjectionMatrix();
+  const f = F; if (!f) return; f.t += dt; f.subT -= dt; f.label -= dt; lens(dt); const u = f.bg.material.uniforms;
   detect(); const a = f.a, on = f.first && f.t - f.seen < 1; a.root.visible = !!on; f.kick = Math.max(0, f.kick - dt * .9); a.ex = f.kick; if (on) { rig(dt); a.u.uGlow.value += (1.7 - a.u.uGlow.value) * dt * 2; a.update(dt); a.root.updateMatrixWorld(true); arms(dt); if (F !== f) return; const s = s2(S); u.uF.value.set(s[0] / G.W, 1 - s[1] / G.H - .08, Math.min(1, u.uF.value.z + dt)); $('#mode .lg')?.classList.toggle('out', f.t - f.first > 24); f.low = f.vT[13] || f.vT[14] ? Math.max(0, f.low - dt) : f.low + dt; } else { $('#mode .lg')?.classList.remove('out'); u.uF.value.z *= .96; f.hs.forEach(h => { h.orb.visible = false; }); f.pt.intensity = 0; } foes(dt); f.duel?.tick(dt, !!on); if (F !== f) return;
   if (f.cd > 0) { f.cd -= dt; const n = Math.ceil(f.cd); if (n < f.cdN && n > 0) { f.cdN = n; sfx('lockon'); } if (f.cd <= 0) { f.snap = true; sfx('lock'); } }
 }

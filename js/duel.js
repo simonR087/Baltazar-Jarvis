@@ -19,15 +19,16 @@ const LV = [
   { c: () => SUITS.uhel, hp: 110, th: [1, 1.6], sp: 1, d: 1, at: ['strela', 'salva', 'nalet', 'paprsek', 'krajic'] },
   { c: () => BOSS, hp: 145, th: [.8, 1.4], sp: .92, d: 1.1, at: ['salva', 'nalet', 'paprsek', 'krajic', 'strela', 'krajic'] },
 ];
-const RIP = [['m_ramena', 'pauldron'], ['pauldron', 'm_zada', 'm_ramena'], ['forearm'], ['upperarm', 'thigh']], t1 = V(), t2 = V(), t3 = V();
+export const RIP = [['m_ramena', 'pauldron'], ['pauldron', 'm_zada', 'm_ramena'], ['forearm'], ['upperarm', 'thigh']], t1 = V(), t2 = V(), t3 = V();
 
+export function shieldMesh(c = HU.uC1) { const sm = new T.Mesh(new T.SphereGeometry(1, 40, 24, 0, TAU, 0, 1.15).rotateX(Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uK: { value: 0 }, uH: { value: 0 }, uTime: HU.uTime, uC1: c }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p;uniform float uK,uH,uTime;uniform vec3 uC1;float hx(vec2 q){q=abs(q);return max(dot(q,vec2(.5,.866)),q.x);}
+void main(){vec2 u=p.xy*7.,r=vec2(1.,1.732),h=r*.5;vec2 a=mod(u,r)-h,b=mod(u-h,r)-h,g=dot(a,a)<dot(b,b)?a:b;float e=smoothstep(.40,.49,hx(g)),d=length(p.xy);float rim=smoothstep(.62,.90,d)*smoothstep(.93,.90,d);float w=.5+.5*sin(d*14.-uTime*7.);float k=e*(.20+.35*w)+rim*1.5+.05+uH*(.35+e*1.6);gl_FragColor=vec4(mix(uC1,vec3(1.),uH*.6)*k*uK*1.3,1.);}` })); sm.renderOrder = 20; sm.frustumCulled = false; sm.visible = false; return sm; }
 /** b = tělo z tryon.js: { F, S, U, XS, ZT, E, s2, at, o } */
 export function start(b) {
   const { S, U, ZT, E, s2, at } = b, f = b.F, root = new T.Group(); f.root.add(root); let BG = null;
   const D = { st: 'nic', lv: Math.min(3, mem.get('duel', 0)), hp: 100, hs: 100, en: 100, sh: false, shT: 9, shK: 0, tg: [], sho: [], pops: [], q: [], t: 0, lost: 0, inv: 0, res: null, side: 1, ts: 1, pun: 0 };
   // štít: kus kupole ze šestiúhelníků před hrudníkem
-  const sm = new T.Mesh(new T.SphereGeometry(1, 40, 24, 0, TAU, 0, 1.15).rotateX(Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uK: { value: 0 }, uH: { value: 0 }, uTime: HU.uTime, uC1: HU.uC1 }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p;uniform float uK,uH,uTime;uniform vec3 uC1;float hx(vec2 q){q=abs(q);return max(dot(q,vec2(.5,.866)),q.x);}
-void main(){vec2 u=p.xy*7.,r=vec2(1.,1.732),h=r*.5;vec2 a=mod(u,r)-h,b=mod(u-h,r)-h,g=dot(a,a)<dot(b,b)?a:b;float e=smoothstep(.40,.49,hx(g)),d=length(p.xy);float rim=smoothstep(.62,.90,d)*smoothstep(.93,.90,d);float w=.5+.5*sin(d*14.-uTime*7.);float k=e*(.20+.35*w)+rim*1.5+.05+uH*(.35+e*1.6);gl_FragColor=vec4(mix(uC1,vec3(1.),uH*.6)*k*uK*1.3,1.);}` })); sm.renderOrder = 20; sm.frustumCulled = false; sm.visible = false; root.add(sm);
+  const sm = shieldMesh(); root.add(sm);
   const later = (s, c) => D.q.push([D.t + s, c]), sx = p => { const q = s2(p); return q; }, pop = (p, t, c = '#ffb27a') => D.pops.push({ x: p[0] + rr(-16, 16), y: p[1], t, c, l: 1 });
   /** kolik bodů obrazovky má metr v hloubce těla */
   const ppm = () => G.H / (2 * Math.tan(G.cam.fov * Math.PI / 360) * Math.max(.4, -S.z));

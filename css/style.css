@@ -221,3 +221,6 @@ body.duel #mode .mb,body.duel #mode .tr,body.duel #mode .lg{display:none}#mode .
 @media (max-width:820px),(orientation:portrait){.flying #mode .lg{top:calc(92px + var(--st));bottom:auto;left:14px;right:38%;grid-template-columns:1fr 1fr}}
 .flying #mode .tr{right:auto;left:calc(22px + var(--sl));top:calc(84px + var(--st))}.flying #mode .tl{text-align:left}
 @media (max-width:820px),(orientation:portrait){.flying #mode .tr{left:calc(14px + var(--sl));top:calc(74px + var(--st))}}
+#mode .vs{position:absolute;left:0;right:0;bottom:calc(24px + var(--sb));display:grid;grid-template-columns:1fr auto 1fr;justify-items:center;pointer-events:none}#mode .vs[hidden]{display:none}#mode .vs .big{pointer-events:auto;border:0}
+@media (max-width:820px),(max-height:480px){#mode .vs{bottom:calc(12px + var(--sb))}#mode .vs .big{height:44px;font-size:15px}}
+@media (max-height:480px){.verzus #mode .bk{top:calc(8px + var(--st));height:42px;font-size:15px;padding:0 14px}}
